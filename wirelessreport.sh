@@ -6554,10 +6554,8 @@ function triggerUpdate(btn, actionText) {
     var state = (typeof WR_CONFIG !== "undefined" && WR_CONFIG.updateState)
         ? WR_CONFIG.updateState
         : "UP_TO_DATE";
-
     var serviceName = "start_wireless_webcheck";
     var isUpdateAction = (state === "OUTDATED" || state === "HASH_DIFF");
-
     if (isUpdateAction) {
         var confirmed = window.confirm("Do you want to update to the latest version?");
         if (!confirmed) {
@@ -6565,13 +6563,11 @@ function triggerUpdate(btn, actionText) {
         }
         serviceName = "start_wireless_update";
     }
-
     var originalText = btn ? btn.innerText : "";
     if (btn) {
         btn.innerText = actionText || (isUpdateAction ? "Updating..." : "Checking...");
         btn.classList.add('refresh-pulse');
     }
-
     applyService(serviceName)
         .then(function() {
             setTimeout(function() {
