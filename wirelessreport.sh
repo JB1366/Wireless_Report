@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.7.6"
+SCRIPT_VERSION="3.7.7"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -771,29 +771,6 @@ last_check() {
     else
         echo "LAST_CHECK=\"$LAST_CHECK\"" >> "$CONFIG"
     fi
-}
-
-do_webcheck() {
-    SHOW_UP_FILE="/tmp/wr_show_up"
-    last_check
-    if check_version web_check; then
-        sys_log "Current: v$SCRIPT_VERSION$DEV Remote: v$REMOTE_VERSION Status: $STATE"
-        SKIP_RUN_REPORT=0
-        return 0
-    fi
-    cur_show_up=0
-    [ -f "$SHOW_UP_FILE" ] && cur_show_up=$(cat "$SHOW_UP_FILE" 2>/dev/null)
-    [ "$cur_show_up" = "1" ] || cur_show_up=0
-    if [ "$cur_show_up" -eq 0 ]; then
-        echo "1" > "$SHOW_UP_FILE"
-        SKIP_RUN_REPORT=0
-        return 0
-    fi
-    sleep 1
-    sys_log "Current: v$SCRIPT_VERSION$DEV Remote: v$REMOTE_VERSION Status: Updated To: v$REMOTE_VERSION"
-    rm -f "$SHOW_UP_FILE"
-    do_update
-    SKIP_RUN_REPORT=1
 }
 
 ScriptUpdateFromAMTM() {
@@ -7342,6 +7319,7 @@ case "$1" in
         run_report
         ;;
     *update)
+        check_github
         do_update
         ;;
     *webcheck)
