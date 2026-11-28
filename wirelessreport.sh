@@ -160,6 +160,8 @@ check_version() {
                     TRIGGER="triggerUpdate(this, 'Checking...')"
                     ;;
             esac
+            sed -i '/^STATE=/d' "$CONFIG"
+            echo "STATE=\"$STATE\"" >> "$CONFIG"
             ;;
         do_install)
             case "$STATE" in
@@ -171,12 +173,6 @@ check_version() {
                               UP="update Hash?" ;;
                 UP_TO_DATE|*) echo -e "\n$GR[i] You are already on the latest version (${WH}v$SCRIPT_VERSION$DEV$GR).$NC\n"
                               UP="reinstall/overwrite anyway?" ;;
-            esac
-            ;;
-        web_check)
-            case "$STATE" in
-                OUTDATED|HASH_DIFF) return 1 ;;
-                OFFLINE|UP_TO_DATE|*) return 0 ;;
             esac
             ;;
         *)
@@ -3530,7 +3526,8 @@ var WR_CONFIG = {
     rssiHistoryDate: Number("${RS_HIST_DATE:-0}") || 0,
     rssiHistoryEntries: Number("${RS_HIST_ENTRIES:-5}") || 5,
     runtimeLog: Number("${RTIME_LOG:-0}") || 0,
-    runtimeTracking: Number("${RTIME:-1}") || 0
+    runtimeTracking: Number("${RTIME:-1}") || 0,
+    updateState: String("${STATE:-UP_TO_DATE}")
 };
 
 var WR_PAGE_GENERATION = "$WR_GENERATION";
@@ -6577,25 +6574,47 @@ document.addEventListener('mouseout', function(e) {
 });
 
 function triggerUpdate(btn, actionText) {
+    var state = (typeof WR_CONFIG !== "undefined" && WR_CONFIG.updateState)
+        ? WR_CONFIG.updateState
+        : "UP_TO_DATE";
+
+    var serviceName = "start_wireless_webcheck";
+    var isUpdateAction = (state === "OUTDATED" || state === "HASH_DIFF");
+
+    if (isUpdateAction) {
+        var confirmed = window.confirm("Do you want to update to the latest version?");
+        if (!confirmed) {
+            return;
+        }
+        serviceName = "start_wireless_update";
+    }
+
+    var originalText = btn ? btn.innerText : "";
     if (btn) {
-        btn.innerText = actionText || "Checking...";
+        btn.innerText = actionText || (isUpdateAction ? "Updating..." : "Checking...");
         btn.classList.add('refresh-pulse');
     }
 
-    applyService('start_wireless_update')
-
-    .then(response => {
-        setTimeout(function() {
-            if (window._updateWasPerformed) {
-                window.location.reload();
-            } else {
-                if (btn) {
-                    btn.innerText = "Up to Date ↻";
-                    setTimeout(() => { btn.innerText = "Update ↻"; }, 5000);
+    applyService(serviceName)
+        .then(function() {
+            setTimeout(function() {
+                if (window._updateWasPerformed) {
+                    window.location.reload();
+                } else if (btn) {
+                    btn.classList.remove('refresh-pulse');
+                    btn.innerText = isUpdateAction ? "Updated ↻" : "Up to Date ↻";
+                    setTimeout(function() {
+                        btn.innerText = originalText || "Update ↻";
+                    }, 5000);
                 }
+            }, 2000);
+        })
+        .catch(function() {
+            if (btn) {
+                btn.classList.remove('refresh-pulse');
+                btn.innerText = originalText || "Update ↻";
             }
-        }, 2000);
-    });
+        });
 }
 
 function ipPadding() {
@@ -7323,9 +7342,13 @@ case "$1" in
         run_report
         ;;
     *update)
+        do_update
+        ;;
+    *webcheck)
         check_github
-        do_webcheck
-        if [ "${SKIP_RUN_REPORT:-0}" -ne 1 ]; then run_report; fi
+        last_check
+        check_version update_box
+        run_report
         ;;
     *utpulse*)
         do_uptime_pulse "$1"
