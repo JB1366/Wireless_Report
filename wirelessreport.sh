@@ -139,25 +139,21 @@ check_version() {
                     HOVER_TEXT="Current: v$SCRIPT_VERSION$DEV <br> ${GH}Github Offline or Unreachable$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Offline]"
                     UPDATE_TITLE="update-title"
-                    TRIGGER="triggerUpdate(this, 'Checking...')"
                     ;;
                 OUTDATED)
                     HOVER_TEXT="Current: v$SCRIPT_VERSION$DEV <br> ${GH}New Version$SP v$REMOTE_VERSION ${GH}available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [$REMOTE_VERSION]"
                     UPDATE_TITLE="update-title2"
-                    TRIGGER="triggerUpdate(this, 'Updating...')"
                     ;;
                 HASH_DIFF)
                     HOVER_TEXT="Current: v$SCRIPT_VERSION$DEV <br> ${GH}Hash Update available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Hash]"
                     UPDATE_TITLE="update-title2"
-                    TRIGGER="triggerUpdate(this, 'Updating...')"
                     ;;
                 UP_TO_DATE|*)
                     HOVER_TEXT="Current: v$SCRIPT_VERSION$DEV <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV"
                     UPDATE_TITLE="update-title"
-                    TRIGGER="triggerUpdate(this, 'Checking...')"
                     ;;
             esac
             sed -i '/^STATE=/d' "$CONFIG"
@@ -543,7 +539,7 @@ do_hash_check() {
 check_github() {
     case "$BRANCH" in
         1) GIT="JB1366"; BRANCH_NAME="Development"; DEV="D" ;;
-        #2) GIT="ExtremeFiretop"; BRANCH_NAME="Development"; DEV="E" ;;
+        2) GIT="ExtremeFiretop"; BRANCH_NAME="Development"; DEV="E" ;;
         *) GIT="JB1366"; BRANCH_NAME="main"; DEV="" ;;
     esac
     GITHUB="https://raw.githubusercontent.com/$GIT/Wireless_Report/$BRANCH_NAME/wirelessreport.sh"
@@ -781,7 +777,7 @@ ScriptUpdateFromAMTM() {
     fi
     if [ "$1" = "check" ]; then return 0; fi
     if check_github && do_update; then
-        echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n\n"
+        echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n"
         echo -e "  [✓] Wireless Report successfully updated.\n"
         sys_log "AMTM Update: (v$REMOTE_VERSION) successfully installed."
         curl -fsL "$COUNT1" >/dev/null 2>&1 &
@@ -1699,7 +1695,7 @@ set_github_branch() {
         printm ""
         printm "  $N1 main (JB1366)"
         printm "  $N2 Development (JB1366)"
-        #printm "  $N3 Development (ExtremeFiretop)"
+        printm "  $N3 Development (ExtremeFiretop)"
         printm ""
         printb "╚═════════════════════════════════════════════════════════════╝"
         printf "%b" "$menu_buffer"
@@ -1708,7 +1704,7 @@ set_github_branch() {
             case "$choice" in
                 1) BRANCH="0" ;;
                 2) BRANCH="1" ;;
-                #3) BRANCH="2" ;;
+                3) BRANCH="2" ;;
                 *) freeze 2; continue ;;
             esac
             break
@@ -6555,9 +6551,7 @@ document.addEventListener('mouseout', function(e) {
 });
 
 function triggerUpdate(btn, actionText) {
-    var state = (typeof WR_CONFIG !== "undefined" && WR_CONFIG.updateState)
-        ? WR_CONFIG.updateState
-        : "UP_TO_DATE";
+    var state = WR_CONFIG.updateState;
     var serviceName = "start_wireless_webcheck";
     var isUpdateAction = (state === "OUTDATED" || state === "HASH_DIFF");
     if (isUpdateAction) {
@@ -6578,9 +6572,9 @@ function triggerUpdate(btn, actionText) {
                 if (window._updateWasPerformed) {
                     window.location.reload();
                 } else if (btn) {
-                    btn.classList.remove('refresh-pulse');
                     btn.innerText = isUpdateAction ? "Updated ↻" : "Up to Date ↻";
                     setTimeout(function() {
+                        btn.classList.remove('refresh-pulse');
                         btn.innerText = originalText || "Update ↻";
                     }, 5000);
                 }
@@ -7327,6 +7321,7 @@ case "$1" in
         check_github
         last_check
         check_version update_box
+        sleep 4
         run_report
         ;;
     *utpulse*)
