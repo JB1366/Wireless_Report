@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.7.7"
+SCRIPT_VERSION="3.7.8"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -599,7 +599,7 @@ do_install() {
 		curl -fsL "$COUNT1" >/dev/null 2>&1 &
         printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
         read -r discard
-        sys_log "(v$REMOTE_VERSION) successfully installed."
+        sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
         exec "$REPORT_SCRIPT" install "$@"
 		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2; exit 1
 	fi
@@ -788,6 +788,10 @@ ScriptUpdateFromAMTM() {
         return 0
     fi
     return 1
+}
+
+webui_update() {
+    sys_log "WebUI Update: (v$REMOTE_VERSION) successfully installed."
 }
 
 inject_menu() {
@@ -7316,6 +7320,7 @@ case "$1" in
         ;;
     *update)
         check_github
+        webui_update
         do_update
         ;;
     *webcheck)
