@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.7.8"
+SCRIPT_VERSION="3.7.9"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -790,7 +790,7 @@ webui_update() {
 }
 
 inject_menu() {
-	source /usr/sbin/helper.sh
+	. /usr/sbin/helper.sh
     TAB_LABEL="Wireless Report"
 
     if [ -n "$INSTALLED_PAGE" ]; then
@@ -1741,7 +1741,7 @@ go_developer() {
         printm "  $N5  Unmount/Remove WR TAB/Menu  --> $B_COLOR$INSTALLED_PAGE$NC"
         printm "  $N6  View menuTree - /tmp/menuTree.js"
         printb "╠═════════════════════════════════════════════════════════════╣"
-        printm "  $N7  View CONGIG - webui.conf"
+        printm "  $N7  View CONFIG - webui.conf"
         printm "  $N8  View profile.add - /jffs/configs/profile.add"
         printm "  $N9  View services-start - /jffs/scripts/services-start"
         printm "  $N10 View service-event - /jffs/scripts/service-event"
@@ -1823,7 +1823,7 @@ go_developer() {
                         umount -l "/www/user/$INSTALLED_PAGE" >/dev/null 2>&1
                         rm -f /www/user/"${INSTALLED_PAGE}" >/dev/null 2>&1
                         rm -f "/www/user/${INSTALLED_PAGE%.asp}.title" >/dev/null 2>&1
-                        rm -f "$WEB_PAGE" /dev/null 2>&1
+                        rm -f "$WEB_PAGE" >/dev/null 2>&1
                         sed -i '/^INSTALLED_PAGE=/d' "$CONFIG" >/dev/null 2>&1
                     fi
                     INSTALLED_PAGE=""
