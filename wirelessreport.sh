@@ -319,18 +319,6 @@ printb() {
     menu_buffer="${menu_buffer}$B_COLOR$1$NC\n"
 }
 
-printb_auto() {
-    local type="$1"
-    local w="$MB"
-    local bar
-    bar=$(awk -v len="$w" 'BEGIN {s=""; for(i=0; i<len; i++) s=s "═"; print s}')
-    case "$type" in
-        top) menu_buffer="${menu_buffer}${B_COLOR}╔${bar}╗${NC}\n" ;;
-        mid) menu_buffer="${menu_buffer}${B_COLOR}╠${bar}╣${NC}\n" ;;
-        btm) menu_buffer="${menu_buffer}${B_COLOR}╚${bar}╝${NC}\n" ;;
-    esac
-}
-
 get_modelid_fw() {
     prodid=$(nvram get productid)
     firmver="$(nvram get firmver | tr -d '.')"
@@ -1579,9 +1567,9 @@ set_ip_padding() {
 do_ippadding() {
     local num=${1##*ippadding}
     case $num in
-        1) NEW_PAD="2" ;;
+        1) NEW_PAD="0" ;;
         2) NEW_PAD="1" ;;
-        3) NEW_PAD="0" ;;
+        3) NEW_PAD="2" ;;
         *) return 1 ;;
     esac
     if grep -q "IPPAD=" "$CONFIG"; then
@@ -3318,15 +3306,15 @@ cat <<HTML >> "$WEB_PAGE"
                                 <span class="update-box">$HOVER_TEXT</span>
                             </div>
                             <button id="btnOptionsToggle" class="button-tables" onclick="toggleOptionsRow()">⚙</button>
-                            </div>
+
                             <div id="secondaryButtonRow" class="top-buttons-secondary" style="display: none;">
                                 <div class="button-row">
                                     <button class="button-tables" onclick="runtimeTrackingweb(this)">$RN_LABEL ☰</button>
                                     <select id="webPadding" onchange="ipPadding()" class="button-tables" data-status="$IP_STATUS">
                                         <option selected disabled hidden>IP Padding ⇥</option>
-                                        <option value="1">Last 2 Octets</option>
+                                        <option value="1">Disabled</option>
                                         <option value="2">Last Octet</option>
-                                        <option value="3">Disabled</option>
+                                        <option value="3">Last 2 Octets</option>
                                     </select>
                                     <select id="themeSelect" onchange="webThemes()" class="button-tables" data-status="$TH_STATUS">
                                         <option selected disabled hidden>Themes ⟳</option>
