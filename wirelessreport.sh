@@ -206,6 +206,7 @@ menu_vars() {
 
     MM="$B_COLOR$CM$NC"
     ON="${GR}ON$NC"; OFF="${RD}OFF$NC"
+
     STATUS="$NC STATUS:"
     CURRENT="$NC CURRENT:$GR v$SCRIPT_VERSION$DEV$NC"
     SELECTION="\n$NC Selection [${B_COLOR}E=Exit$NC]: "
