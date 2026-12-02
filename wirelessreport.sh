@@ -2628,12 +2628,26 @@ cat <<HTML >> "$WEB_PAGE"
 
     .top-buttons {
         display: flex;
+        flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
         align-items: center;
         gap: 8px;
         width: 100%;
         margin-bottom: 12px;
+    }
+
+    .top-buttons > :not(#secondaryButtonRow) {
+        display: inline-flex;
+    }
+
+    #secondaryButtonRow {
+        flex-basis: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
     }
 
     .top-buttons-secondary {
