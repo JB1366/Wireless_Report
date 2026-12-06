@@ -181,17 +181,24 @@ sh /jffs/addons/wireless_report/wirelessreport.sh install
    * Once the cleanup is complete, press (e) to exit the terminal.<br><br>
 
 
-$\color{blue}{\Large\text{Release public key:}}$<br>
+$\color{blue}{\Large\text{Ed25519 public key/SHA-256 Fingerprint:}}$<br>
 ```
 -----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEA+hxiLZ4OP2Lc7Pg2b7NJmcBrAFjqzo8HZ4x6d7paYNc=
 -----END PUBLIC KEY-----
-```
-\
-\
-$\color{blue}{\Large\text{SHA-256 Fingerprint:}}$<br>
-```
+
 f5037924f528322bdce9cd02c9cc190089741839633fff04418259497726e5a3
+```
+\
+\
+$\color{blue}{\Large\text{Post-Quantum public key/SHA-256 Fingerprint:}}$<br>
+```
+-----BEGIN PUBLIC KEY-----
+MDAwCwYJYIZIAWUDBAMUAyEABvpGr/LaoubJd1ctNtWDRiI6vfTS4f1uiSBfisZT
+L78=
+-----END PUBLIC KEY-----
+
+06fa46aff2daa2e6c977572d36d58346223abdf4d2e1fd6e89205f8ac6532fbf
 ```
 \
 \
