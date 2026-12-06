@@ -2,6 +2,7 @@
 # Wireless Report - Changelog #
 #=============================#
 
+v3.8.1-add post-quantum signature verification.
 v3.8.0-fix wide/full screen button-rows.
 v3.7.9-update check_github.
 v3.7.8-minor updates.
