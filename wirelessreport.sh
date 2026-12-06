@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.0"
+SCRIPT_VERSION="3.8.1"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -620,10 +620,19 @@ do_install() {
     pause
 }
 
-get_pubkey() {
+get_ed25519_pubkey() {
     cat << 'EOF'
 -----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEA+hxiLZ4OP2Lc7Pg2b7NJmcBrAFjqzo8HZ4x6d7paYNc=
+-----END PUBLIC KEY-----
+EOF
+}
+
+get_pq_pubkey() {
+    cat << 'EOF'
+-----BEGIN PUBLIC KEY-----
+MDAwCwYJYIZIAWUDBAMUAyEABvpGr/LaoubJd1ctNtWDRiI6vfTS4f1uiSBfisZT
+L78=
 -----END PUBLIC KEY-----
 EOF
 }
@@ -639,6 +648,45 @@ get_openssl() {
     return 1
 }
 
+verify_file_sigs() {
+    local OPENSSL="$1"
+    local FILE="$2"
+    local SIG1="$3"
+    local SIG2="$4"
+    local TMP_PUB1="/tmp/wr_pub1.$$"
+    local TMP_PUB2="/tmp/wr_pub2.$$"
+    local TMP_HASH="/tmp/wr_hash.$$"
+    local TMP_SIG2_BIN="/tmp/wr_sig2.$$"
+
+    PQ_OK=0
+    [ -f "$FILE" ] && [ -s "$SIG1" ] || return 1
+
+    get_ed25519_pubkey > "$TMP_PUB1"
+    if ! "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB1" -rawin -in "$FILE" -sigfile "$SIG1" >/dev/null 2>&1; then
+        rm -f "$TMP_PUB1"
+        return 1
+    fi
+    rm -f "$TMP_PUB1"
+
+    if [ -s "$SIG2" ]; then
+        get_pq_pubkey > "$TMP_PUB2"
+        if "$OPENSSL" pkey -pubin -in "$TMP_PUB2" -noout >/dev/null 2>&1; then
+            sha256sum "$FILE" | cut -c1-64 > "$TMP_HASH"
+            "$OPENSSL" base64 -d -A -in "$SIG2" -out "$TMP_SIG2_BIN" 2>/dev/null
+            if [ -s "$TMP_SIG2_BIN" ] && \
+               "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB2" -rawin -in "$TMP_HASH" -sigfile "$TMP_SIG2_BIN" >/dev/null 2>&1; then
+                PQ_OK=1
+            else
+                rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
+                return 1
+            fi
+        fi
+        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
+    fi
+
+    return 0
+}
+
 do_update() {
     local OPENSSL
     OPENSSL=$(get_openssl)
@@ -652,22 +700,22 @@ do_update() {
 
     local TEMP_SCRIPT="/tmp/wirelessreport.sh"
     local TEMP_SIG="/tmp/wirelessreport.sh.sig"
-    local TEMP_PUB="/tmp/wirelessreport.pub.$$"
-
-    rm -f "${REPORT_SCRIPT}.pub" # remove later
+    local TEMP_SIG2="/tmp/wirelessreport.sh.sig2"
 
     if curl -sfL --retry 3 "$GITHUB" -o "$TEMP_SCRIPT" 2>/dev/null && [ -s "$TEMP_SCRIPT" ] && \
        curl -sfL --retry 3 "${GITHUB}.sig" -o "$TEMP_SIG" 2>/dev/null && [ -s "$TEMP_SIG" ]; then
+        curl -sfL --retry 3 "${GITHUB}.sig2" -o "$TEMP_SIG2" 2>/dev/null
 
-        get_pubkey > "$TEMP_PUB"
-
-        if "$OPENSSL" pkeyutl -verify -pubin -inkey "$TEMP_PUB" -rawin -in "$TEMP_SCRIPT" -sigfile "$TEMP_SIG" >/dev/null 2>&1; then
-            echo -e "\n$YL  [✓] Signature verified successfully.$NC"
-            rm -f "$TEMP_PUB"
+        if verify_file_sigs "$OPENSSL" "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"; then
+            echo -e "\n$YL  [✓] Ed25519 Signature verified.$NC"
+            [ "$PQ_OK" -eq 1 ] && echo -e "$YL  [✓] Post-Quantum Signature verified.$NC"
 
             cp "$TEMP_SIG" "${REPORT_SCRIPT}.sig.tmp" && mv -f "${REPORT_SCRIPT}.sig.tmp" "${REPORT_SCRIPT}.sig"
+            if [ -s "$TEMP_SIG2" ]; then
+                cp "$TEMP_SIG2" "${REPORT_SCRIPT}.sig2.tmp" && mv -f "${REPORT_SCRIPT}.sig2.tmp" "${REPORT_SCRIPT}.sig2"
+            fi
             cp "$TEMP_SCRIPT" "${REPORT_SCRIPT}.tmp" && mv -f "${REPORT_SCRIPT}.tmp" "$REPORT_SCRIPT"
-            rm -f "$TEMP_SCRIPT" "$TEMP_SIG"
+            rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"
 
             chmod 755 "$REPORT_SCRIPT" 2>/dev/null
             last_update
@@ -675,12 +723,12 @@ do_update() {
             return 0
         else
             echo -e "\n$RD[!] Signature verification failed! Aborting update.$NC"
-            rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_PUB"
+            rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"
             [ -t 0 ] && pause
             return 1
         fi
     else
-        rm -f "$TEMP_SCRIPT" "$TEMP_SIG"
+        rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"
         if [ ! -f "$0" ]; then
             echo -e "$RD[!] Download failed. Aborting installation.$NC"
             return 1
@@ -707,7 +755,7 @@ do_update() {
 do_verify_signature() {
     local TARGET_SCRIPT="${1:-$REPORT_SCRIPT}"
     local TARGET_SIG="${2:-${TARGET_SCRIPT}.sig}"
-    local TEMP_PUB="/tmp/wirelessreport.pub.$$"
+    local TARGET_SIG2="${3:-${TARGET_SCRIPT}.sig2}"
     local RC=1
 
     local OPENSSL
@@ -719,23 +767,21 @@ do_verify_signature() {
         return 1
     fi
 
-    rm -f "${REPORT_SCRIPT}.pub" # remove later
-
-    if [ -f "$TARGET_SCRIPT" ] && [ -s "$TARGET_SIG" ]; then
-        get_pubkey > "$TEMP_PUB"
-
-        if "$OPENSSL" pkeyutl -verify -pubin -inkey "$TEMP_PUB" -rawin -in "$TARGET_SCRIPT" -sigfile "$TARGET_SIG" >/dev/null 2>&1; then
-            RC=0
-        fi
-        rm -f "$TEMP_PUB"
+    if verify_file_sigs "$OPENSSL" "$TARGET_SCRIPT" "$TARGET_SIG" "$TARGET_SIG2"; then
+        RC=0
     fi
 
     if [ "$RC" -eq 0 ]; then
-        HEADER_TEXT="✓ Signature Verified<br><span style=\"color:#0096ff;font-weight:normal;\">Ed25519 Integrity OK</span>"
-        SHELL_TEXT="$GR✓ Signature Verified$NC"
+        if [ "${PQ_OK:-0}" -eq 1 ]; then
+            HEADER_TEXT="✓ Ed25519 Signature Verified<br><span style=\"color:#0096ff;font-weight:normal;\">✓ Post-Quantum Signature Verified</span>"
+            SHELL_TEXT="$GR✓ Ed25519/Post-Quantum Verified$NC"
+        else
+            HEADER_TEXT="✓ Ed25519 Signature Verified<br><span style=\"color:#0096ff;font-weight:normal;\">Integrity OK</span>"
+            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"
+        fi
     else
-        HEADER_TEXT="✕ Signature Check Failed<br><span style=\"color:#ff5555;font-weight:normal;\">Untrusted or Missing Signature</span>"
-        SHELL_TEXT="$RD✕ Signature Failed$NC"
+        HEADER_TEXT="✕ Signature Checks Failed<br><span style=\"color:#ff5555;font-weight:normal;\">Untrusted or Missing Signatures</span>"
+        SHELL_TEXT="$RD✕ Signatures Failed$NC"
     fi
     return "$RC"
 }
@@ -7319,8 +7365,8 @@ case "$1" in
         ;;
     *update)
         check_github
-        webui_update
         do_update
+        webui_update
         ;;
     *webcheck)
         check_github
@@ -7341,3 +7387,8 @@ case "$1" in
 		run_report
         ;;
 esac
+
+# -----BEGIN PUBLIC KEY-----
+# MDAwCwYJYIZIAWUDBAMUAyEABvpGr/LaoubJd1ctNtWDRiI6vfTS4f1uiSBfisZT
+# L78=
+# -----END PUBLIC KEY-----
