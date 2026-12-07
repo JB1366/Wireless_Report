@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.2"
+SCRIPT_VERSION="3.8.3"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -156,8 +156,14 @@ check_version() {
                     UPDATE_TITLE="update-title"
                     ;;
             esac
-            sed -i '/^STATE=/d' "$CONFIG"
-            echo "STATE=\"$STATE\"" >> "$CONFIG"
+            # Atomically update STATE= in $CONFIG to avoid sed -i races with concurrent reads
+            if [ -f "$CONFIG" ]; then
+                grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
+            else
+                : > "${CONFIG}.tmp"
+            fi
+            echo "STATE=\"$STATE\"" >> "${CONFIG}.tmp"
+            mv -f "${CONFIG}.tmp" "$CONFIG"
             ;;
         do_install)
             case "$STATE" in
@@ -510,7 +516,7 @@ get_usb() {
 }
 
 check_github() {
-    local remote_tmp rc=1
+    local remote_tmp rc=1 curl_rc=0
     case "$BRANCH" in
         1) GIT="JB1366"; BRANCH_NAME="Development"; DEV="D" ;;
         2) GIT="ExtremeFiretop"; BRANCH_NAME="Development"; DEV="E" ;;
@@ -520,7 +526,15 @@ check_github() {
     remote_tmp="/tmp/wr_remote.$$.tmp"
     REMOTE_VERSION=""; LOCAL_HASH=""; REMOTE_HASH=""
 
-    if curl -sfL --connect-timeout 5 --max-time 15 --retry 3 "$GITHUB" -o "$remote_tmp" 2>/dev/null && [ -s "$remote_tmp" ]; then
+    # Skip redundant GitHub download right after do_update() already fetched & verified latest script
+    if [ "${WR_JUST_UPDATED:-0}" = "1" ]; then
+        unset WR_JUST_UPDATED
+        REMOTE_VERSION="$SCRIPT_VERSION"
+        LOCAL_HASH="same"; REMOTE_HASH="same"
+        return 0
+    fi
+
+    if wr_curl "$GITHUB" "$remote_tmp" 25; then
         REMOTE_VERSION=$(awk -F'"' '/^SCRIPT_VERSION="/ { gsub(/[^0-9.]/, "", $2); print $2; exit }' "$remote_tmp")
         if [ -n "$REMOTE_VERSION" ]; then
             rc=0
@@ -540,6 +554,10 @@ check_github() {
                 fi
             fi
         fi
+    else
+        # Log exact curl failure code to syslog instead of silently failing as Offline
+        curl_rc=$?
+        sys_log "GitHub check failed (curl exit $curl_rc): $GITHUB"
     fi
 
     rm -f "$remote_tmp"
@@ -586,6 +604,8 @@ do_install() {
         printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
         read -r discard
         sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
+        # Tell the restarted process not to immediately re-query GitHub after do_update() succeeded
+        export WR_JUST_UPDATED=1
         exec "$REPORT_SCRIPT" install "$@"
 		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2; exit 1
 	fi
@@ -689,6 +709,20 @@ verify_file_sigs() {
     return 0
 }
 
+wr_curl() {
+    local url="$1" out="$2" max_t="${3:-25}" rc=0
+    curl -sfL --connect-timeout 10 --max-time "$max_t" --retry 3 --retry-delay 1 "$url" -o "$out" 2>/dev/null
+    rc=$?
+    if [ "$rc" -ne 0 ] || [ ! -s "$out" ]; then
+        curl -4 -sfL --connect-timeout 10 --max-time "$max_t" --retry 2 --retry-delay 1 "$url" -o "$out" 2>/dev/null
+        rc=$?
+    fi
+    if [ "$rc" -eq 0 ] && [ ! -s "$out" ]; then
+        return 1
+    fi
+    return "$rc"
+}
+
 do_update() {
     local OPENSSL
     OPENSSL=$(get_openssl)
@@ -704,9 +738,8 @@ do_update() {
     local TEMP_SIG="/tmp/wirelessreport.sh.sig"
     local TEMP_SIG2="/tmp/wirelessreport.sh.sig2"
 
-    if curl -sfL --retry 3 "$GITHUB" -o "$TEMP_SCRIPT" 2>/dev/null && [ -s "$TEMP_SCRIPT" ] && \
-       curl -sfL --retry 3 "${GITHUB}.sig" -o "$TEMP_SIG" 2>/dev/null && [ -s "$TEMP_SIG" ]; then
-        curl -sfL --retry 3 "${GITHUB}.sig2" -o "$TEMP_SIG2" 2>/dev/null
+    if wr_curl "$GITHUB" "$TEMP_SCRIPT" 30 && wr_curl "${GITHUB}.sig" "$TEMP_SIG" 30; then
+        wr_curl "${GITHUB}.sig2" "$TEMP_SIG2" 30
 
         if verify_file_sigs "$OPENSSL" "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"; then
             echo -e "\n$YL  [✓] Ed25519 Signature verified.$NC"
@@ -716,12 +749,16 @@ do_update() {
             if [ -s "$TEMP_SIG2" ]; then
                 cp "$TEMP_SIG2" "${REPORT_SCRIPT}.sig2.tmp" && mv -f "${REPORT_SCRIPT}.sig2.tmp" "${REPORT_SCRIPT}.sig2"
             fi
+            # Capture verified version before deleting $TEMP_SCRIPT and skip post-update GitHub re-check in inject_menu()
+            REMOTE_VERSION=$(awk -F'"' '/^SCRIPT_VERSION="/ { gsub(/[^0-9.]/, "", $2); print $2; exit }' "$TEMP_SCRIPT")
             cp "$TEMP_SCRIPT" "${REPORT_SCRIPT}.tmp" && mv -f "${REPORT_SCRIPT}.tmp" "$REPORT_SCRIPT"
             rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"
 
             chmod 755 "$REPORT_SCRIPT" 2>/dev/null
             last_update
+            WR_JUST_UPDATED=1
             inject_menu
+            WR_JUST_UPDATED=0
             return 0
         else
             echo -e "\n$RD[!] Signature verification failed! Aborting update.$NC"
@@ -916,7 +953,8 @@ inject_menu() {
         mount -o bind /tmp/index_style.css /www/index_style.css
     fi
 
-    "$REPORT_SCRIPT" >/dev/null 2>&1 &
+    # Forward WR_JUST_UPDATED to the background run_report() spawned after do_update()/AMTM updates
+    WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1 &
 }
 
 do_uninstall() {
@@ -7371,9 +7409,7 @@ case "$1" in
         webui_update
         ;;
     *webcheck)
-        check_github
         last_check
-        check_version update_box
         sleep 4
         run_report
         ;;
@@ -7389,8 +7425,3 @@ case "$1" in
 		run_report
         ;;
 esac
-
-# -----BEGIN PUBLIC KEY-----
-# MDAwCwYJYIZIAWUDBAMUAyEABvpGr/LaoubJd1ctNtWDRiI6vfTS4f1uiSBfisZT
-# L78=
-# -----END PUBLIC KEY-----
