@@ -156,7 +156,6 @@ check_version() {
                     UPDATE_TITLE="update-title"
                     ;;
             esac
-            # Atomically update STATE= in $CONFIG to avoid sed -i races with concurrent reads
             if [ -f "$CONFIG" ]; then
                 grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
             else
