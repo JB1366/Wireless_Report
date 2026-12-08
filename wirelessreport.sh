@@ -3461,6 +3461,7 @@ cat <<HTML >> "$WEB_PAGE"
                                 <span class="update-box">$HOVER_TEXT</span>
                             </div>
                             <button id="btnOptionsToggle" class="button-tables" onclick="toggleOptionsRow()">⚙</button>
+                            </div>
                             <div id="secondaryButtonRow" class="top-buttons-secondary" style="display: none;">
                                 <div class="button-row">
                                     <button class="button-tables" onclick="runtimeTrackingweb(this)">$RN_LABEL ☰</button>
