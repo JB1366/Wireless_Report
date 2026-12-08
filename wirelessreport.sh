@@ -2795,7 +2795,7 @@ cat <<HTML >> "$WEB_PAGE"
         align-items: center;
         gap: 10px;
         margin-top: 2px;
-        margin-bottom: 2px;
+        margin-bottom: 8px;
         border-top: none;
         padding-top: 0;
     }
