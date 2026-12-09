@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.3"
+SCRIPT_VERSION="3.8.4"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -7261,7 +7261,11 @@ function toggleFullView(forceState) {
     var next = (typeof forceState === 'boolean') ? forceState : !active;
 
     if (next) {
-        // Make the report container go true fullscreen
+        // Turn off Wide mode first (without calling document.exitFullscreen())
+        if (document.body.classList.contains('wr-wide-mode')) {
+            toggleWideView(false);
+        }
+
         if (container.requestFullscreen) {
             container.requestFullscreen().catch(function(err) {
                 console.warn('Fullscreen failed:', err);
@@ -7283,26 +7287,32 @@ function setFullButtonState(isFull) {
     btn.classList.toggle('active', isFull);
 }
 
-// Keep button state in sync when user presses Esc
+// Keep button state in sync when user presses Esc or exits fullscreen
 document.addEventListener('fullscreenchange', function() {
     var container = document.getElementById('wifiReportContainer');
     setFullButtonState(document.fullscreenElement === container);
 });
 
-function setWideButtonState(active) {
-    var button = document.getElementById('btnWide');
-    if (!button) return;
-    button.textContent = active ? 'Exit Wide ⛶' : 'Wide View ⛶';
-    button.classList.toggle('active', !!active);
-}
-
 function toggleWideView(forceState) {
     var active = document.body.classList.contains('wr-wide-mode');
     var next = (typeof forceState === 'boolean') ? forceState : !active;
+
+    if (next) {
+        // Exit true fullscreen if currently active before enabling Wide mode
+        var container = document.getElementById('wifiReportContainer');
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else if (document.webkitFullscreenElement) { // Safari
+            document.webkitExitFullscreen();
+        }
+        setFullButtonState(false);
+    }
+
     document.body.classList.toggle('wr-wide-mode', next);
     setWideButtonState(next);
-    var container = document.getElementById('wifiReportContainer');
-    if (next && container) container.scrollTop = 0;
+
+    var reportContainer = document.getElementById('wifiReportContainer');
+    if (next && reportContainer) reportContainer.scrollTop = 0;
 }
 
 function setWideButtonState(isWide) {
