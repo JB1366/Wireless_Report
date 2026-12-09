@@ -525,7 +525,6 @@ check_github() {
     remote_tmp="/tmp/wr_remote.$$.tmp"
     REMOTE_VERSION=""; LOCAL_HASH=""; REMOTE_HASH=""
 
-    # Skip redundant GitHub download right after do_update() already fetched & verified latest script
     if [ "${WR_JUST_UPDATED:-0}" = "1" ]; then
         unset WR_JUST_UPDATED
         REMOTE_VERSION="$SCRIPT_VERSION"
@@ -554,7 +553,6 @@ check_github() {
             fi
         fi
     else
-        # Log exact curl failure code to syslog instead of silently failing as Offline
         curl_rc=$?
         sys_log "GitHub check failed (curl exit $curl_rc): $GITHUB"
     fi
@@ -603,7 +601,6 @@ do_install() {
         printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
         read -r discard
         sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
-        # Tell the restarted process not to immediately re-query GitHub after do_update() succeeded
         export WR_JUST_UPDATED=1
         exec "$REPORT_SCRIPT" install "$@"
 		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2; exit 1
@@ -748,7 +745,6 @@ do_update() {
             if [ -s "$TEMP_SIG2" ]; then
                 cp "$TEMP_SIG2" "${REPORT_SCRIPT}.sig2.tmp" && mv -f "${REPORT_SCRIPT}.sig2.tmp" "${REPORT_SCRIPT}.sig2"
             fi
-            # Capture verified version before deleting $TEMP_SCRIPT and skip post-update GitHub re-check in inject_menu()
             REMOTE_VERSION=$(awk -F'"' '/^SCRIPT_VERSION="/ { gsub(/[^0-9.]/, "", $2); print $2; exit }' "$TEMP_SCRIPT")
             cp "$TEMP_SCRIPT" "${REPORT_SCRIPT}.tmp" && mv -f "${REPORT_SCRIPT}.tmp" "$REPORT_SCRIPT"
             rm -f "$TEMP_SCRIPT" "$TEMP_SIG" "$TEMP_SIG2"
@@ -958,7 +954,6 @@ inject_menu() {
         mount -o bind /tmp/index_style.css /www/index_style.css
     fi
 
-    # Forward WR_JUST_UPDATED to the background run_report() spawned after do_update()/AMTM updates
     WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1 &
 }
 
