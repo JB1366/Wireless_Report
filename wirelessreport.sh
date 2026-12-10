@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.4"
+SCRIPT_VERSION="3.8.5"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -580,7 +580,7 @@ do_install() {
     mkdir -p "$INSTALL_DIR" 2>/dev/null
     if [ ! -f "$CONFIG" ]; then touch "$CONFIG"; fi
 
-    local is_update=0
+    is_update=0
 	if [ -f "$REPORT_SCRIPT" ]; then is_update=1; fi
 
     if [ "$is_update" = "1" ]; then
@@ -603,10 +603,13 @@ do_install() {
         sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
         export WR_JUST_UPDATED=1
         exec "$REPORT_SCRIPT" install "$@"
-		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2; exit 1
+		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2
+        exit 1
 	fi
 
     echo -e "\n$GR[+] Mounting Tab Wireless Report$NC\n"
+    mount_webpage
+    WR_JUST_UPDATED=0
     echo -e "$GR[+] Processing Wireless Report Files...$NC\n"
 
     mkdir -p "$(dirname "$PROFILE_ADD")"
@@ -752,7 +755,8 @@ do_update() {
             chmod 755 "$REPORT_SCRIPT" 2>/dev/null
             last_update
             WR_JUST_UPDATED=1
-            inject_menu
+            if [ "$is_update" = "0" ]; then return 0; fi
+            do_renew_webpage
             WR_JUST_UPDATED=0
             return 0
         else
@@ -868,7 +872,7 @@ webui_update() {
     sys_log "WebUI Update: (v$REMOTE_VERSION) successfully installed."
 }
 
-inject_menu() {
+mount_webpage() {
 	. /usr/sbin/helper.sh
     TAB_LABEL="Wireless Report"
 
@@ -955,6 +959,14 @@ inject_menu() {
     fi
 
     WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1 &
+}
+
+do_renew_webpage() {
+    WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1
+    if [ -n "$INSTALLED_PAGE" ]; then
+        umount "/www/user/$INSTALLED_PAGE" 2>/dev/null
+        mount -o bind "$WEB_PAGE" "/www/user/$INSTALLED_PAGE"
+    fi
 }
 
 do_uninstall() {
@@ -1860,7 +1872,7 @@ go_developer() {
                         echo "INJECT=\"$INJECT\"" >> "$CONFIG"
                     fi
                     echo -e "\n$B_COLOR[!]$NC $MESSAGE"
-                    inject_menu
+                    mount_webpage
                     restart_httpd
                     pause
                     break
@@ -2140,6 +2152,7 @@ selection() {
         dev) set_github_branch; break ;;
         e|E) if [ "$use_e" = false ]; then goodbye; elif [ "$use_c" = false ]; then break 3; else break 2; fi ;;
         q|Q) goodbye ;;
+        rr|RR) do_renew_webpage ;;
         z|Z) if [ "$use_z" = true ]; then install_menu; fi ;;
     esac
 }
@@ -7430,7 +7443,7 @@ case "$1" in
         exit "$?"
         ;;
     inject)
-        inject_menu
+        mount_webpage
         ;;
     install)
         main_init
