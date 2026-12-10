@@ -677,7 +677,7 @@ verify_file_sigs() {
     local TMP_SIG2_BIN="/tmp/wr_sig2.$$"
 
     PQ_OK=0
-    [ -f "$FILE" ] && [ -s "$SIG1" ] || return 1
+    [ -f "$FILE" ] && [ -s "$SIG1" ] && [ -s "$SIG2" ] || return 1
 
     get_ed25519_pubkey > "$TMP_PUB1"
     if ! "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB1" -rawin -in "$FILE" -sigfile "$SIG1" >/dev/null 2>&1; then
@@ -686,26 +686,25 @@ verify_file_sigs() {
     fi
     rm -f "$TMP_PUB1"
 
-    if [ -s "$SIG2" ]; then
-        get_pq_pubkey > "$TMP_PUB2"
-        if "$OPENSSL" pkey -pubin -in "$TMP_PUB2" -noout >/dev/null 2>&1; then
-            if ! do_hash_check "$FILE" | cut -c1-64 > "$TMP_HASH"; then
-                rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
-                return 1
-            fi
-            "$OPENSSL" base64 -d -A -in "$SIG2" -out "$TMP_SIG2_BIN" 2>/dev/null
-            if [ -s "$TMP_SIG2_BIN" ] && \
-               "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB2" -rawin -in "$TMP_HASH" -sigfile "$TMP_SIG2_BIN" >/dev/null 2>&1; then
-                PQ_OK=1
-            else
-                rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
-                return 1
-            fi
-        fi
-        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
+    get_pq_pubkey > "$TMP_PUB2"
+    if ! "$OPENSSL" pkey -pubin -in "$TMP_PUB2" -noout >/dev/null 2>&1; then
+        rm -f "$TMP_PUB2"
+        return 1
+    fi
+    if ! do_hash_check "$FILE" | cut -c1-64 > "$TMP_HASH" || [ ! -s "$TMP_HASH" ]; then
+        rm -f "$TMP_PUB2" "$TMP_HASH"
+        return 1
     fi
 
-    return 0
+    "$OPENSSL" base64 -d -A -in "$SIG2" -out "$TMP_SIG2_BIN" 2>/dev/null
+    if [ -s "$TMP_SIG2_BIN" ] && \
+       "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB2" -rawin -in "$TMP_HASH" -sigfile "$TMP_SIG2_BIN" >/dev/null 2>&1; then
+        PQ_OK=1
+        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
+        return 0
+    fi
+    rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
+    return 1
 }
 
 wr_curl() {
