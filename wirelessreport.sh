@@ -621,7 +621,7 @@ do_install() {
 
     if [ ! -f "$SS_FILE" ]; then echo "#!/bin/sh" > "$SS_FILE"; fi
     sed -i "\|$REPORT_SCRIPT|d" "$SS_FILE" 2>/dev/null
-    echo "$REPORT_SCRIPT inject & # Mount Wireless Report" >> "$SS_FILE"
+    echo "$REPORT_SCRIPT mount & # Mount Wireless Report" >> "$SS_FILE"
     chmod 755 "$SS_FILE"
 
     if [ ! -f "$SE_FILE" ]; then echo "#!/bin/sh" > "$SE_FILE"; fi
@@ -2164,8 +2164,17 @@ main_init() {
     install_menu
 }
 
+check_startup() {
+    if grep -qF "$REPORT_SCRIPT" "$SS_FILE" 2>/dev/null; then
+        sed -i "\|$REPORT_SCRIPT| s/inject/mount/" "$SS_FILE"
+    else
+        echo "$REPORT_SCRIPT mount & # Mount Wireless Report" >> "$SS_FILE"
+    fi
+}
+
 get_mesh_nodes
 device_default_colors
+check_startup
 
 run_report() {
 #══════════════════════════════════════════════════════════════════════════#
@@ -7441,13 +7450,13 @@ case "$1" in
         ScriptUpdateFromAMTM "$@"
         exit "$?"
         ;;
-    inject)
-        mount_webpage
-        ;;
     install)
         main_init
         ;;
-	*hostcolor)
+	mount)
+        mount_webpage
+        ;;
+    *hostcolor)
         do_host_color
         run_report
         ;;
