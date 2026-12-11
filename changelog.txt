@@ -2,6 +2,7 @@
 # Wireless Report - Changelog #
 #=============================#
 
+v3.8.5-minor updates.
 v3.8.4-fix full/wide screen.
 v3.8.3-adjust github parameters, fixed AsusUI Theme, new report header.
 v3.8.2-fix hash-check for older routers.
