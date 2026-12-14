@@ -2,6 +2,7 @@
 # Wireless Report - Changelog #
 #=============================#
 
+v3.8.7-fix hostname button, fix services-start entry.
 v3.8.6-enhance check for update button.
 v3.8.5-minor updates.
 v3.8.4-fix full/wide screen.
