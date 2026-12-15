@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.7"
+SCRIPT_VERSION="3.8.8"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -133,25 +133,25 @@ check_version() {
     fi
     case "$mode" in
         update_box)
-            BL="<span style='color: #0096ff;'>"; GR="<span style='color: #30d158;'>"; SP="</span>"
+            BLU="<span style='color: #0096ff;'>"; GRE="<span style='color: #30d158;'>"; SP="</span>"
             case "$STATE" in
                 OFFLINE)
-                    HOVER_TEXT="Current:$GR v$SCRIPT_VERSION$DEV$SP <br> ${BL}Github Offline or Unreachable$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}Github Offline or Unreachable$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Offline]"
                     UPDATE_TITLE="update-title"
                     ;;
                 OUTDATED)
-                    HOVER_TEXT="Current:$GR v$SCRIPT_VERSION$DEV$SP <br> ${BL}New Version$SP v$REMOTE_VERSION$BL available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}New Version$SP v$REMOTE_VERSION$BLU available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [$REMOTE_VERSION]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 HASH_DIFF)
-                    HOVER_TEXT="Current:$GR v$SCRIPT_VERSION$DEV$SP <br> ${BL}Hash Update available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}Hash Update available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Hash]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 UP_TO_DATE|*)
-                    HOVER_TEXT="Current:$GR v$SCRIPT_VERSION$DEV$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV"
                     UPDATE_TITLE="update-title"
                     ;;
@@ -178,11 +178,11 @@ check_version() {
             ;;
         *)
             case "$STATE" in
-                OFFLINE)       printm " $STATUS $RD[Offline]                    [GitHub Unreachable]" ;;
-                NOT_INSTALLED) printm " $STATUS $GR[Not Installed]$NC          Latest Available:$GR v$REMOTE_VERSION$NC" ;;
-                OUTDATED)      printm " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]   $CURRENT" ;;
-                HASH_DIFF)     printm " $STATUS $GR[Hash Update Available]         $CURRENT" ;;
-                UP_TO_DATE|*)  printm " $STATUS $GR[Up to date]                    $CURRENT" ;;
+                OFFLINE)       printr " $STATUS $RD[Offline]" "[GitHub Unreachable]  " ;;
+                NOT_INSTALLED) printr " $STATUS $GR[Not Installed]$NC" "Latest Available:$GR v$REMOTE_VERSION$NC  " ;;
+                OUTDATED)      printr " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]" "$CURRENT  " ;;
+                HASH_DIFF)     printr " $STATUS $GR[Hash Update Available]" "$CURRENT  " ;;
+                UP_TO_DATE|*)  printr " $STATUS $GR[Up to date]" "$CURRENT  " ;;
             esac
             ;;
     esac
@@ -1012,7 +1012,7 @@ set_date_time() {
         printb "╔═════════════════════════════════════════════════════════════╗"
         printm "                        Set Date/Time"
         printb "╠═════════════════════════════════════════════════════════════╣"
-        printm "  Format: $DU                Current: $CT"
+        printr "  Format: $DU"                                  "Current: $CT  "
         printb "╠═════════════════════════════════════════════════════════════╣"
         printm "                                        [MILITARY]"
         printm "   $N1  USA                          ($GR$DATE_USA$NC)"
@@ -1444,7 +1444,7 @@ set_theme() {
     while true; do
         show_header
         printb "╔═════════════════════════════════════════════════════════════╗"
-        printm "     Set Theme                           Current: $TM_STAT"
+        printr "  Set Theme"                               "Current: $TM_STAT  "
         printb "╠═════════════════════════════════════════════════════════════╣"
         printm ""
         printm "  $N1 Original Theme"
@@ -1634,7 +1634,7 @@ set_ip_padding() {
     while true; do
         show_header
         printb "╔═════════════════════════════════════════════════════════════╗"
-        printm "    IP Column Padding               Current: ($PD_STAT)"
+        printr "  IP Column Padding"                     "Current: ($PD_STAT)  "
         printb "╠═════════════════════════════════════════════════════════════╣"
         printm ""
         printm "  $N1 192.168.50.3                          ($PD3)"
@@ -1780,7 +1780,7 @@ set_github_branch() {
         printb "╔═════════════════════════════════════════════════════════════╗"
         printm "                      Set Github Branch"
         printb "╠═════════════════════════════════════════════════════════════╣"
-        printm "  Branch: [$BN]                $CURRENT"
+        printr "  Branch: [$BN]"                                    "$CURRENT  "
         printb "╠═════════════════════════════════════════════════════════════╣"
         printm ""
         printm "  $N1 main (JB1366)"
@@ -2043,15 +2043,15 @@ do_logruntime() {
 }
 
 do_button_labels() {
-    GR="<span style='color: #30d158;'>"; RD="<span style='color: #ff453a;'>"
-    SP="</span>"; ON="${GR}On$SP"; OFF="${RD}Off$SP"
+    GRE="<span style='color: #30d158;'>"; RED="<span style='color: #ff453a;'>"
+    SP="</span>"; ON="${GRE}On$SP"; OFF="${RED}Off$SP"
     case "$BACKHAUL" in 1) BH_LABEL="Backhaul $ON" ;; *) BH_LABEL="Backhaul $OFF" ;; esac
     case "$HOST_COLOR" in 1) HN_STATUS="Colored" ;; *) HN_STATUS="Numbered" ;; esac
     case "$IPPAD" in 2) IP_STATUS="Last 2 Octets" ;; 1) IP_STATUS="Last Octet" ;; *) IP_STATUS="Disabled" ;; esac
     case "$RTIME" in 1) RN_LABEL="Runtime $ON" ;; *) RN_LABEL="Runtime $OFF" ;; esac
     case "$RS_HIST" in 1) RS_LABEL="RSSI Tooltips $ON" ;; *) RS_LABEL="RSSI Tooltips $OFF" ;; esac
     case "$THEME" in ORIGINAL) TH_STATUS="Original" ;; DARKMODE) TH_STATUS="Darkmode" ;; ASUS_WEBUI) TH_STATUS="AsusUI" ;; esac
-    UT_LABEL="Uptime Pulse ${GR}${PULSE_MINS:-15}m$SP"
+    UT_LABEL="Uptime Pulse ${GRE}${PULSE_MINS:-15}m$SP"
     LAST_CHECK="${LAST_CHECK:-INITIALIZING}"; LAST_UPDATE="${LAST_UPDATE:-INITIALIZING}"
 }
 
