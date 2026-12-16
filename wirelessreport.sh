@@ -386,10 +386,6 @@ menu_time_color() {
 
     JB_1366="$NC Copyright (c) 2026 JB_1366 - All Rights Reserved"
     JB1366="$B_COLOR${UL}https://github.com/JB1366/Wireless_Report$NC"
-
-    COUNT1="https://script.google.com/macros/s/AKfycbzg5z1ihLgkxqsvDWoPwYhltX_1YSl8uWsnlcbG-444jJDIesssrC61PMWn6siCunMt/exec?event=wr-update&version=${SCRIPT_VERSION}"
-    COUNT2="https://script.google.com/macros/s/AKfycbzg5z1ihLgkxqsvDWoPwYhltX_1YSl8uWsnlcbG-444jJDIesssrC61PMWn6siCunMt/exec?event=wr-install&version=${SCRIPT_VERSION}"
-    COUNT3="https://script.google.com/macros/s/AKfycbzg5z1ihLgkxqsvDWoPwYhltX_1YSl8uWsnlcbG-444jJDIesssrC61PMWn6siCunMt/exec?event=wr-uninst&version=${SCRIPT_VERSION}"
 }
 
 device_default_colors() {
@@ -612,7 +608,7 @@ do_install() {
 
     if [ "$is_update" = "1" ]; then
         echo -e "$BL[✓] Wireless Report successfully installed.$NC"
-		curl -fsL "$COUNT1" >/dev/null 2>&1 &
+		send_counter update
         printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
         read -r discard
         sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
@@ -646,7 +642,7 @@ do_install() {
 
     SCRIPT_VERSION="$REMOTE_VERSION"
     sys_log "(v$SCRIPT_VERSION) successfully installed."
-    curl -fsL "$COUNT2" >/dev/null 2>&1 &
+    send_counter install
     echo -e "$GR[✓] SUCCESS: Installation complete!$NC\n"
     echo -e "$YL[i] To access Report, navigate to Advanced Settings > Wireless "
     echo -e "$YL    in the ASUS WebGUI and select the Wireless Report tab on the far right.$NC\n"
@@ -861,15 +857,29 @@ ScriptUpdateFromAMTM() {
         echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n"
         echo -e "  [✓] Wireless Report successfully updated.\n"
         sys_log "AMTM Update: (v$REMOTE_VERSION) successfully installed."
-        curl -fsL "$COUNT1" >/dev/null 2>&1 &
+        send_counter update
         return 0
     fi
     return 1
 }
 
 webui_update() {
-    curl -fsL "$COUNT1" >/dev/null 2>&1 &
+    send_counter update
     sys_log "WebUI Update: (v$REMOTE_VERSION) successfully installed."
+}
+
+send_counter() {
+    local event_type="${1:-update}" url="" base_url
+    base_url="https://script.google.com/macros/s/AKfycbzg5z1ihLgkxqsvDWoPwYhltX_1YSl8uWsnlcbG-444jJDIesssrC61PMWn6siCunMt/exec"
+
+    case "$event_type" in
+        update)  url="${base_url}?event=wr-update&version=${SCRIPT_VERSION}" ;;
+        install) url="${base_url}?event=wr-install&version=${SCRIPT_VERSION}" ;;
+        uninst)  url="${base_url}?event=wr-uninst&version=${SCRIPT_VERSION}" ;;
+        *)       return 1 ;;
+    esac
+
+    [ -n "$SCRIPT_VERSION" ] && curl -fsSL --max-time 10 "$url" >/dev/null 2>&1 &
 }
 
 mount_webpage() {
@@ -1000,7 +1010,7 @@ do_uninstall() {
     nvram unset wirelessreport_gen >/dev/null 2>&1
 
     restart_httpd; device_default_colors
-    curl -fsL "$COUNT3" >/dev/null 2>&1 &
+    send_counter uninst
     sys_log "(v$SCRIPT_VERSION) successfully uninstalled."
     echo -e "$GR[+] Success: Wireless Report uninstalled.$NC\n"
 	pause
@@ -1810,7 +1820,7 @@ set_github_branch() {
         printf "$NC\nPress $B_COLOR[Enter]$NC to switch to [$BN] branch & restart script..."
         read -r restart
         if do_update; then
-            curl -fsL "$COUNT1" >/dev/null 2>&1 &
+            send_counter update
             exec "$REPORT_SCRIPT" install "$@"
         else
             echo -e "\n$RD[!]Error: Branch update failed!$NC" >&2
