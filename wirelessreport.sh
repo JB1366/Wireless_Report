@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.8"
+SCRIPT_VERSION="3.8.9"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -178,11 +178,11 @@ check_version() {
             ;;
         *)
             case "$STATE" in
-                OFFLINE)       printr " $STATUS $RD[Offline]" "[GitHub Unreachable]  " ;;
+                OFFLINE)       printr " $STATUS $RD[Offline]"                              "[GitHub Unreachable]  " ;;
                 NOT_INSTALLED) printr " $STATUS $GR[Not Installed]$NC" "Latest Available:$GR v$REMOTE_VERSION$NC  " ;;
-                OUTDATED)      printr " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]" "$CURRENT  " ;;
-                HASH_DIFF)     printr " $STATUS $GR[Hash Update Available]" "$CURRENT  " ;;
-                UP_TO_DATE|*)  printr " $STATUS $GR[Up to date]" "$CURRENT  " ;;
+                OUTDATED)      printr " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]"   "$CURRENT  " ;;
+                HASH_DIFF)     printr " $STATUS $GR[Hash Update Available]"                            "$CURRENT  " ;;
+                UP_TO_DATE|*)  printr " $STATUS $GR[Up to date]"                                       "$CURRENT  " ;;
             esac
             ;;
     esac
@@ -208,6 +208,7 @@ menu_vars() {
     if [ -f "$CONFIG" ]; then . "$CONFIG"; fi
     if [ "$RR" = "1" ]; then RR=""; run_report; fi
     menu_buffer=""; MB="61"; echo -e "$B_COLOR"
+
     MM="$B_COLOR$CM$NC"
     ON="${GR}ON$NC"; OFF="${RD}OFF$NC"
 
@@ -510,8 +511,8 @@ get_node_nick() {
 }
 
 get_usb() {
-    mountpoint="$(awk '$1 ~ /^\/dev\/sd/ && $2 ~ /^\/tmp\/mnt\// {print $2}' /proc/mounts | sort -u)"
-    ROOT_PATH="$(echo "$mountpoint" | head -n 1)"
+    [ -n "$ROOT_PATH" ] && return 0
+    ROOT_PATH="$(awk '$1 ~ /^\/dev\/sd/ && $2 ~ /^\/tmp\/mnt\// {print $2}' /proc/mounts | sort -u | head -n 1)"
 }
 
 check_github() {
@@ -1809,6 +1810,7 @@ set_github_branch() {
         printf "$NC\nPress $B_COLOR[Enter]$NC to switch to [$BN] branch & restart script..."
         read -r restart
         if do_update; then
+            curl -fsL "$COUNT1" >/dev/null 2>&1 &
             exec "$REPORT_SCRIPT" install "$@"
         else
             echo -e "\n$RD[!]Error: Branch update failed!$NC" >&2
@@ -2588,8 +2590,8 @@ cat <<HTML >> "$WEB_PAGE"
     .button-refresh {
         display: inline-flex;
         align-items: center;
-        height: 28px;
-        line-height: 26px;
+        height: 26px;
+        line-height: 24px;
         text-align: center;
         padding: 0 5px;
         border-radius: 4px;
@@ -2822,7 +2824,7 @@ cat <<HTML >> "$WEB_PAGE"
         flex-wrap: wrap;
         justify-content: center;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
     }
 
     /* Active toggle state for both Options buttons */
