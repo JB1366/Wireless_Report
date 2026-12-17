@@ -38,6 +38,7 @@ WEB_PAGE="/tmp/wireless.asp"
 SS_FILE="/jffs/scripts/services-start"
 SE_FILE="/jffs/scripts/service-event"
 PROFILE_ADD="/jffs/configs/profile.add"
+GITHUB_CACHE="/tmp/wr_api_github.cache"
 if [ -f "$CONFIG" ]; then . "$CONFIG"; fi
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 unset LD_LIBRARY_PATH
@@ -111,7 +112,7 @@ install_menu() {
 }
 
 check_version() {
-    local mode="$1" version_cmp=""
+    local mode="$1" version_cmp="" prev_state="$STATE"
     froze() { return 0; }
     if [ ! -f "$REPORT_SCRIPT" ]; then
         STATE="NOT_INSTALLED"; N1="$BL(1)"
@@ -156,13 +157,15 @@ check_version() {
                     UPDATE_TITLE="update-title"
                     ;;
             esac
-            if [ -f "$CONFIG" ]; then
-                grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
-            else
-                : > "${CONFIG}.tmp"
+            if [ "$STATE" != "$prev_state" ] || [ ! -f "$CONFIG" ]; then
+                if [ -f "$CONFIG" ]; then
+                    grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
+                else
+                    : > "${CONFIG}.tmp"
+                fi
+                echo "STATE=\"$STATE\"" >> "${CONFIG}.tmp"
+                mv -f "${CONFIG}.tmp" "$CONFIG"
             fi
-            echo "STATE=\"$STATE\"" >> "${CONFIG}.tmp"
-            mv -f "${CONFIG}.tmp" "$CONFIG"
             ;;
         do_install)
             case "$STATE" in
@@ -512,7 +515,7 @@ get_usb() {
 }
 
 check_github() {
-    local remote_tmp rc=1 curl_rc=0
+    local force="${1:-}" remote_tmp rc=1 curl_rc=0 now_ts ttl
     case "$BRANCH" in
         1) GIT="JB1366"; BRANCH_NAME="Development"; DEV="D" ;;
         2) GIT="ExtremeFiretop"; BRANCH_NAME="Development"; DEV="E" ;;
@@ -529,12 +532,23 @@ check_github() {
         return 0
     fi
 
+    now_ts=$(date +%s)
+    if [ "$force" != "force" ] && [ -f "$GITHUB_CACHE" ]; then
+        GH_CACHE_TS=0; GH_CACHE_BRANCH=""
+        . "$GITHUB_CACHE" 2>/dev/null
+        ttl=300; [ -n "$REMOTE_VERSION" ] && ttl=3600
+        if [ "$GH_CACHE_BRANCH" = "$BRANCH_NAME" ] && [ $((now_ts - GH_CACHE_TS)) -lt "$ttl" ]; then
+            [ -n "$REMOTE_VERSION" ] && return 0 || return 1
+        fi
+        REMOTE_VERSION=""; LOCAL_HASH=""; REMOTE_HASH=""
+    fi
+
     if wr_curl "$GITHUB" "$remote_tmp" 25; then
         REMOTE_VERSION=$(awk -F'"' '/^SCRIPT_VERSION="/ { gsub(/[^0-9.]/, "", $2); print $2; exit }' "$remote_tmp")
         if [ -n "$REMOTE_VERSION" ]; then
             rc=0
             if [ -f "$REPORT_SCRIPT" ]; then
-                if cmp -s "$REPORT_SCRIPT" "$REPORT_SCRIPT" >/dev/null 2>&1; then
+                if command -v cmp >/dev/null 2>&1; then
                     if cmp -s "$REPORT_SCRIPT" "$remote_tmp" >/dev/null 2>&1; then
                         LOCAL_HASH="same"; REMOTE_HASH="same"
                     else
@@ -553,6 +567,14 @@ check_github() {
         curl_rc=$?
         sys_log "GitHub check failed (curl exit $curl_rc): $GITHUB"
     fi
+
+    cat <<GHCACHE > "$GITHUB_CACHE"
+GH_CACHE_TS=$now_ts
+GH_CACHE_BRANCH="$BRANCH_NAME"
+REMOTE_VERSION="$REMOTE_VERSION"
+LOCAL_HASH="$LOCAL_HASH"
+REMOTE_HASH="$REMOTE_HASH"
+GHCACHE
 
     rm -f "$remote_tmp"
     return "$rc"
@@ -853,7 +875,7 @@ ScriptUpdateFromAMTM() {
         return 1
     fi
     if [ "$1" = "check" ]; then return 0; fi
-    if check_github && do_update; then
+    if check_github force && do_update; then
         echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n"
         echo -e "  [✓] Wireless Report successfully updated.\n"
         sys_log "AMTM Update: (v$REMOTE_VERSION) successfully installed."
@@ -1574,6 +1596,12 @@ do_runtime_tracking() {
     fi
 }
 
+do_runtime_logcheck() {
+    if [ "$NEW_RTIME" = "1" ] && [ "$RTIME_LOG" != "1" ]; then
+            do_runtime_logging
+        fi
+}
+
 do_runtime_logging() {
     case "$RTIME_LOG" in
         1) NEW_LOG="0" ;;
@@ -1814,7 +1842,7 @@ set_github_branch() {
         else
             echo "BRANCH=\"$BRANCH\"" >> "$CONFIG"
         fi
-        check_github
+        check_github force
         case "$BRANCH" in 2) BRANCH_NAME="EFT-Development" ;; esac
         BN="$GR$BRANCH_NAME$NC"
         printf "$NC\nPress $B_COLOR[Enter]$NC to switch to [$BN] branch & restart script..."
@@ -2174,7 +2202,7 @@ main_init() {
     get_modelid_fw
     menu_time_color
     do_verify_signature
-    check_github
+    check_github force
     install_menu
 }
 
@@ -6839,10 +6867,7 @@ function webThemes() {
     })
     .catch(function(err) {
         console.error("Web Themes failed:", err);
-        if (btn) {
-            btn.innerText = "Themes";
-            btn.classList.remove('refresh-pulse');
-        }
+        selectElem.classList.remove('refresh-pulse');
     });
 }
 
@@ -7038,21 +7063,24 @@ async function triggerRefresh() {
         var seconds = Math.max(0, (ended - started) / 1000);
         if (typeof WR_CONFIG !== 'undefined' && WR_CONFIG.runtimeTracking) {
             var currentSec = parseFloat(seconds) || 0.34;
-            var stats = wrLoadJson('wirelessReportRuntimeStats', { total: 0, count: 0, min: null, max: 0 });
+            var stats = wrLoadJson('wirelessReportRuntimeStats', { total: 0, count: 0, min: null, max: 0, last: null });
             stats.total += currentSec;
             stats.count += 1;
             stats.min = stats.min === null ? currentSec : Math.min(stats.min, currentSec);
             stats.max = Math.max(stats.max, currentSec);
+            stats.last = currentSec;
             localStorage.setItem('wirelessReportRuntimeStats', JSON.stringify(stats));
             var avg = stats.total / stats.count;
-            LogRuntimeToSyslog(currentSec, avg, stats.min, stats.max, stats.count);
+            if (WR_CONFIG.runtimeLog) {
+                LogRuntimeToSyslog(currentSec, avg, stats.min, stats.max, stats.count);
+            }
             var wrapper = document.querySelector('.button-refresh');
             if (wrapper) {
                 wrapper.style.setProperty('--avg-text', '"Avg: ' + avg.toFixed(2) + 's over ' + stats.count + ' scans"');
             }
             if (btn) {
                 btn.classList.remove('refresh-pulse');
-                btn.innerHTML = 'Refresh <span>' + currentSec.toFixed(2) + 's';
+                btn.innerHTML = 'Refresh <span>' + currentSec.toFixed(2) + 's</span>';
                 btn.style.setProperty('--highlow-text', '"High: ' + stats.max.toFixed(2) + 's • Low: ' + stats.min.toFixed(2) + 's"');
             }
         } else {
@@ -7071,19 +7099,21 @@ async function triggerRefresh() {
 }
 
 document.addEventListener("DOMContentLoaded", function() {
+    var triggerBtn = document.querySelector('.button-trigger');
     if (typeof WR_CONFIG !== 'undefined' && WR_CONFIG.runtimeTracking) {
-        var stats = wrLoadJson('wirelessReportRuntimeStats', { total: 0, count: 0, min: null, max: 0 });
+        var stats = wrLoadJson('wirelessReportRuntimeStats', { total: 0, count: 0, min: null, max: 0, last: null });
         if (stats.count > 0) {
             var avg = stats.total / stats.count;
+            var shownSec = (typeof stats.last === 'number') ? stats.last : stats.max;
             var wrapper = document.querySelector('.button-refresh');
-            var btn = document.querySelector('.button-trigger');
             if (wrapper) wrapper.style.setProperty('--avg-text', '"Avg: ' + avg.toFixed(2) + 's over ' + stats.count + ' scans"');
-            if (btn) btn.style.setProperty('--highlow-text', '"High: ' + stats.max.toFixed(2) + 's   Low: ' + stats.min.toFixed(2) + 's"');
-            if (btn) btn.innerHTML = 'Refresh ' + stats.max.toFixed(2) + 's';
+            if (triggerBtn) {
+                triggerBtn.style.setProperty('--highlow-text', '"High: ' + stats.max.toFixed(2) + 's • Low: ' + stats.min.toFixed(2) + 's"');
+                triggerBtn.innerHTML = 'Refresh <span>' + shownSec.toFixed(2) + 's</span>';
+            }
         }
 
         // Right-click listener to reset runtime stats in localStorage
-        var triggerBtn = document.querySelector('.button-trigger');
         if (triggerBtn) {
             triggerBtn.addEventListener('contextmenu', function(e) {
                 e.preventDefault();
@@ -7100,6 +7130,8 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             });
         }
+    } else if (triggerBtn) {
+        triggerBtn.classList.add('runtime-off');
     }
 });
 
@@ -7526,7 +7558,7 @@ case "$1" in
         ;;
     *runtimetracking)
         do_runtime_tracking
-        do_runtime_logging
+        do_runtime_logcheck
         run_report
         ;;
     *theme*)
@@ -7538,11 +7570,13 @@ case "$1" in
         run_report
         ;;
     *update)
-        check_github
+        check_github force
+        sleep 4
         do_update
         webui_update
         ;;
     *webcheck)
+        check_github force
         last_check
         sleep 4
         run_report
