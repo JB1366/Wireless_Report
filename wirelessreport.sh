@@ -3486,7 +3486,7 @@ cat <<HTML >> "$WEB_PAGE"
                             <button id="btnWide" class="button-tables" onclick="toggleWideView()">Wide ⤢</button>
                             <button id="btnFull" class="button-tables" onclick="toggleFullView()">Full ⛶</button>
                             <div class="update-tooltip">
-                                <button class="button-tables $UPDATE_TITLE" onclick="triggerUpdate(this)">Check for Update</button>
+                                <button id="wrApiUpdateBtn" class="button-tables $UPDATE_TITLE" onclick="triggerUpdate(this)">Check for Update</button>
                                 <span class="update-box">$HOVER_TEXT</span>
                             </div>
                             <button id="btnOptionsToggle" class="button-tables" onclick="toggleOptionsRow()">⚙</button>
@@ -6726,10 +6726,41 @@ document.addEventListener('mouseout', function(e) {
     }
 });
 
+function applyInitialApiUpdateButtonState() {
+    var btn = document.getElementById("wrApiUpdateBtn");
+    if (btn && typeof syncApiUpdateButton === "function") {
+        syncApiUpdateButton(btn);
+    }
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyInitialApiUpdateButtonState);
+} else {
+    applyInitialApiUpdateButtonState();
+}
+
+function getApiUpdateButtonLabel() {
+    var state = (window.WR_CONFIG && WR_CONFIG.updateState) || "";
+    return (state === "OUTDATED" || state === "HASH_DIFF")
+        ? "Click to Update"
+        : "Check for Update";
+}
+
+function syncApiUpdateButton(btn) {
+    if (!btn) {
+        return;
+    }
+    btn.innerText = getApiUpdateButtonLabel();
+}
+
 function triggerUpdate(btn, actionText) {
-    var state = WR_CONFIG.updateState;
+    if (window._apiServiceBusy) {
+        return;
+    }
+    var state = (window.WR_CONFIG && WR_CONFIG.updateState) || "";
     var serviceName = "start_wireless_webcheck";
     var isUpdateAction = (state === "OUTDATED" || state === "HASH_DIFF");
+
     if (isUpdateAction) {
         var confirmed = window.confirm("Do you want to update to the latest version?");
         if (!confirmed) {
@@ -6737,29 +6768,37 @@ function triggerUpdate(btn, actionText) {
         }
         serviceName = "start_wireless_update";
     }
-    var originalText = btn ? btn.innerText : "";
+
+    window._apiServiceBusy = true;
     if (btn) {
         btn.innerText = actionText || (isUpdateAction ? "Updating..." : "Checking...");
-        btn.classList.add('refresh-pulse');
+        btn.classList.add("refresh-pulse");
     }
+
     applyService(serviceName)
         .then(function() {
             setTimeout(function() {
                 if (window._updateWasPerformed) {
                     window.location.reload();
-                } else if (btn) {
+                    return;
+                }
+                if (btn) {
                     btn.innerText = isUpdateAction ? "Updated" : "Up to Date";
                     setTimeout(function() {
-                        btn.classList.remove('refresh-pulse');
-                        btn.innerText = originalText || "Update";
+                        btn.classList.remove("refresh-pulse");
+                        syncApiUpdateButton(btn);
+                        window._apiServiceBusy = false;
                     }, 5000);
+                } else {
+                    window._apiServiceBusy = false;
                 }
             }, 2000);
         })
         .catch(function() {
+            window._apiServiceBusy = false;
             if (btn) {
-                btn.classList.remove('refresh-pulse');
-                btn.innerText = originalText || "Update";
+                btn.classList.remove("refresh-pulse");
+                syncApiUpdateButton(btn);
             }
         });
 }
