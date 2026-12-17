@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.8.9"
+SCRIPT_VERSION="3.9.0"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -3521,25 +3521,19 @@ cat <<HTML >> "$WEB_PAGE"
                             <div id="secondaryButtonRow" class="top-buttons-secondary" style="display: none;">
                                 <div class="button-row">
                                     <button class="button-tables" onclick="runtimeTrackingweb(this)">$RN_LABEL</button>
+                                    <button class="button-tables" onclick="wirelessBackhaul(this)">$BH_LABEL</button>
+                                    <button class="button-tables" onclick="rssiHistory(this)">$RS_LABEL</button>
+                                    <button class="button-tables" onclick="uptimePulse(this)">$UT_LABEL</button>
+                                    <button class="button-tables" onclick="openPopout()">Popout View ◫</button> <br>
+                                </div>
+                                <div class="button-row">
+                                    <button class="button-tables" data-status="$HN_STATUS" onclick="hostColor(this)">Hostname</button>
                                     <select id="webPadding" onchange="ipPadding()" class="button-tables" data-status="$IP_STATUS">
                                         <option selected disabled hidden>IP Padding</option>
                                         <option value="1">Disabled</option>
                                         <option value="2">Last Octet</option>
                                         <option value="3">Last 2 Octets</option>
                                     </select>
-                                    <select id="themeSelect" onchange="webThemes()" class="button-tables" data-status="$TH_STATUS">
-                                        <option selected disabled hidden>Themes</option>
-                                        <option value="1">Original</option>
-                                        <option value="2">Darkmode</option>
-                                        <option value="3">AsusUI</option>
-                                    </select>
-                                    <button class="button-tables" onclick="rssiHistory(this)">$RS_LABEL</button>
-                                    <button class="button-tables" onclick="openPopout()">Popout View ◫</button> <br>
-                                </div>
-
-                                <div class="button-row">
-                                    <button class="button-tables" onclick="wirelessBackhaul(this)">$BH_LABEL</button>
-                                    <button class="button-tables" data-status="$HN_STATUS" onclick="hostColor(this)">Hostname</button>
                                     <select id="timeSelect" onchange="timeDate()" class="button-tables">
                                         <option selected disabled hidden>Set Date & Time</option>
                                         <option disabled>──── Military ────</option>
@@ -3551,7 +3545,12 @@ cat <<HTML >> "$WEB_PAGE"
                                         <option value="5" id="optINTL1"></option>
                                         <option value="6" id="optISO1"></option>
                                     </select>
-                                    <button class="button-tables" onclick="uptimePulse(this)">$UT_LABEL</button>
+                                    <select id="themeSelect" onchange="webThemes()" class="button-tables" data-status="$TH_STATUS">
+                                        <option selected disabled hidden>Themes</option>
+                                        <option value="1">Original</option>
+                                        <option value="2">Darkmode</option>
+                                        <option value="3">AsusUI</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>
