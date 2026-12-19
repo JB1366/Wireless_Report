@@ -81,7 +81,7 @@ install_menu() {
 		printm "  $N3  Set Date/Time ($DU)"
 		printm "  $N4  Set Nicknames"
         printm "  $N5  Set Device $COLORS"
-        printm "  $N6  Sort Node Display Order"
+        printm "  $N6  Set Node Display Order"
         printm "  $N7  Set Report Theme ($TM_STAT)"
         printm "  $N8  Set Report Options"
         printm "  $N9  Set Header/Menu Border Color"
@@ -99,7 +99,7 @@ install_menu() {
 						3) set_date_time ;;
 						4) set_device_nicknames ;;
 						5) set_device_colors ;;
-						6) do_node_sorting ;;
+						6) set_node_order ;;
                         7) set_theme ;;
                         8) set_options ;;
                         9) set_border_color ;;
@@ -137,22 +137,33 @@ check_version() {
             BLU="<span style='color: #0096ff;'>"; GRE="<span style='color: #30d158;'>"; SP="</span>"
             case "$STATE" in
                 OFFLINE)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}Github Offline or Unreachable$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
+                    <br> ${BLU}Github Offline or Unreachable$SP \
+                    <br> Last Update: $LAST_UPDATE \
+                    <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Offline]"
                     UPDATE_TITLE="update-title"
                     ;;
                 OUTDATED)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}New Version$SP v$REMOTE_VERSION$BLU available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
+                    <br> ${BLU}New Version$SP v$REMOTE_VERSION$BLU available$SP \
+                    <br> Last Update: $LAST_UPDATE \
+                    <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [$REMOTE_VERSION]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 HASH_DIFF)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> ${BLU}Hash Update available$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
+                    <br> ${BLU}Hash Update available$SP \
+                    <br> Last Update: $LAST_UPDATE \
+                    <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Hash]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 UP_TO_DATE|*)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP <br> Last Update: $LAST_UPDATE <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
+                    <br> Last Update: $LAST_UPDATE \
+                    <br> Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV"
                     UPDATE_TITLE="update-title"
                     ;;
@@ -216,7 +227,9 @@ menu_vars() {
 
     STATUS="$NC STATUS:"
     CURRENT="$NC CURRENT:$GR v$SCRIPT_VERSION$DEV$NC"
+
     SELECTION="\n$NC Selection [${B_COLOR}E=Exit$NC]: "
+    INSERT_BEFORE="${INSERT_BEFORE:-<#AiProtection_title#>}"
 
     THEME=${THEME:-ORIGINAL}
     TM_STAT="$BL$THEME$NC"
@@ -323,7 +336,6 @@ printr() {
 }
 
 printh() {
-    local box_color="$B_COLOR"
     local left_text="$1"
     local right_text="$2"
     local esc=$(printf '\033')
@@ -346,18 +358,12 @@ printb() {
 }
 
 get_modelid_fw() {
+    prodid=$(nvram get productid)
     firmver="$(nvram get firmver | tr -d '.')"
     buildno="$(nvram get buildno)"
     extendno="$(nvram get extendno)"
     extendno="${extendno%%-*}"
     fwVersion="${firmver}.${buildno}_${extendno}"
-    prodid=$(nvram get productid)
-
-    if [ "$buildno" = "102.10" ]; then
-        INSERT_BEFORE="${INSERT_BEFORE:-<#AiProtection_title#>}"
-    else
-        INSERT_BEFORE="${INSERT_BEFORE:-<#1558#>}"
-    fi
 }
 
 menu_time_color() {
@@ -385,6 +391,7 @@ menu_time_color() {
 
     get_hex_to_ansi
     B_COLOR=${B_COLOR:-$BL}
+
     for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do eval "N${i}=\"\$B_COLOR(${i})\$NC\""; done
 	for i in E Q R S Z; do eval "L${i}=\"\$B_COLOR(${i})\$NC\""; done
 
@@ -898,14 +905,12 @@ webui_update() {
 send_counter() {
     local event_type="${1:-update}" url="" base_url
     base_url="https://script.google.com/macros/s/AKfycbzg5z1ihLgkxqsvDWoPwYhltX_1YSl8uWsnlcbG-444jJDIesssrC61PMWn6siCunMt/exec"
-
     case "$event_type" in
         update)  url="${base_url}?event=wr-update&version=${SCRIPT_VERSION}" ;;
         install) url="${base_url}?event=wr-install&version=${SCRIPT_VERSION}" ;;
         uninst)  url="${base_url}?event=wr-uninst&version=${SCRIPT_VERSION}" ;;
         *)       return 1 ;;
     esac
-
     [ -n "$SCRIPT_VERSION" ] && curl -fsSL --max-time 10 "$url" >/dev/null 2>&1 &
 }
 
@@ -1381,7 +1386,7 @@ set_device_colors() {
     pause
 }
 
-do_node_sorting() {
+set_node_order() {
     while true; do
         show_header
         printb "╔═════════════════════════════════════════════════════════════╗"
