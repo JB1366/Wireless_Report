@@ -112,7 +112,7 @@ install_menu() {
 }
 
 check_version() {
-    local mode="$1" version_cmp=""
+    local mode="$1" version_cmp="" prev_state="$STATE"
     froze() { return 0; }
     if [ ! -f "$REPORT_SCRIPT" ]; then
         STATE="NOT_INSTALLED"; N1="$BL(1)"
@@ -132,12 +132,7 @@ check_version() {
             STATE="UP_TO_DATE"
         fi
     fi
-    saved_state=""
-    if [ -f "$CONFIG" ]; then
-        saved_state=$(sed -n 's/^STATE=//p' "$CONFIG" | head -n 1 | tr -d '"')
-    fi
-
-    if [ "$STATE" != "$saved_state" ] || [ ! -f "$CONFIG" ]; then
+    if [ "$STATE" != "$prev_state" ] || [ ! -f "$CONFIG" ]; then
         if [ -f "$CONFIG" ]; then
             grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
         else
