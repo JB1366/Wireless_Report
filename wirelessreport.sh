@@ -28,7 +28,7 @@
 #        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.9.0"
+SCRIPT_VERSION="3.9.1"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -413,127 +413,28 @@ menu_time_color() {
     JB1366="$B_COLOR${UL}https://github.com/JB1366/Wireless_Report$NC"
 }
 
-device_default_colors() {
-    MAIN_COLOR="${MAIN_COLOR:-#0096ff}"
-    NODE_COLORS="${NODE_COLORS:-#30d158 #bf40bf #ffd60a #64d2ff #ff9500 #ff453a #ffffff #ff70a6 #64ffda}"
-}
-
-get_mesh_nodes() {
-	local ASUS_DEVICE_LIST MAIN_IP
-	MAIN_IP=$(nvram get lan_ipaddr)
-	ASUS_DEVICE_LIST=$(nvram get asus_device_list)
-	MESH_NODES=$(printf '%s\n' "$ASUS_DEVICE_LIST" |
-        sed 's/</\n/g' |
-		awk -F '>' -v main_ip="$MAIN_IP" '
-			NF >= 4 && $2 != "" && $3 != "" && $3 != main_ip && $NF == "2" && !seen[$3]++ {
-				print $2 "|" $3
-			}
-		' |
-        sort -t . -k 4,4n)
-
-    if [ -f "$CONFIG" ]; then
-        local saved_mesh_nodes=""
-        saved_mesh_nodes=$(grep '^AIMESH_NODES=' "$CONFIG" 2>/dev/null | cut -d'"' -f2)
-        if [ -n "$saved_mesh_nodes" ]; then
-            local live_count=0
-            for node in $MESH_NODES; do
-                live_count=$((live_count + 1))
-            done
-            local saved_count=0
-            for node in $saved_mesh_nodes; do
-                saved_count=$((saved_count + 1))
-            done
-            if [ "$live_count" -ne "$saved_count" ]; then
-                sed -i '/^AIMESH_NODES=/d' "$CONFIG"
-                AIMESH_NODES=""; RR="1"
-            else
-                MESH_NODES="$saved_mesh_nodes"
-            fi
-        fi
+wr_curl() {
+    local url="$1" out="$2" max_t="${3:-25}" rc=0
+    curl -sfL --connect-timeout 10 --max-time "$max_t" --retry 3 --retry-delay 1 "$url" -o "$out" 2>/dev/null
+    rc=$?
+    if [ "$rc" -ne 0 ] || [ ! -s "$out" ]; then
+        curl -4 -sfL --connect-timeout 10 --max-time "$max_t" --retry 2 --retry-delay 1 "$url" -o "$out" 2>/dev/null
+        rc=$?
     fi
+    if [ "$rc" -eq 0 ] && [ ! -s "$out" ]; then
+        return 1
+    fi
+    return "$rc"
 }
 
-get_hex_to_ansi() {
-    PK='\033[38;5;211m'; LG='\033[38;5;82m'; MP='\033[38;5;133m'
-    RD='\033[38;5;196m'; NB='\033[38;5;39m'; OR='\033[38;5;208m'
-    YW='\033[38;5;226m'; SB='\033[38;5;75m'; BK='\033[30m'
-    WT='\033[38;5;231m'; MT='\033[38;5;86m'; DG='\033[0;90m'
-    case "$1" in
-        "#0096ff") echo -e "$NB" ;;
-        "#30d158") echo -e "$LG" ;;
-        "#bf40bf") echo -e "$MP" ;;
-        "#ffd60a") echo -e "$YW" ;;
-        "#64d2ff") echo -e "$SB" ;;
-        "#ff9500") echo -e "$OR" ;;
-        "#ff453a") echo -e "$RD" ;;
-        "#ffffff") echo -e "$WT" ;;
-        "#555555") echo -e "$DG" ;;
-        "#ff70a6") echo -e "$PK" ;;
-        "#64ffda") echo -e "$MT" ;;
-        "#000000") echo -e "$DG" ;;
-        *)         echo -e "$NC" ;;
-    esac
-}
-
-get_hex_ansi_selection() {
-    menu_vars; MB=30
-    printb "╔══════════════════════════════╗"
-    printm "      Hex Color Pallete"
-    printb "╠══════════════════════════════╣"
-    printm ""
-    printm " $NB (1)  Neon-Blue (#0096ff)"
-    printm " $LG (2)  Lime-Green (#30d158)"
-    printm " $MP (3)  Med-Purple (#bf40bf)"
-    printm " $YW (4)  Yellow (#ffd60a)"
-    printm " $SB (5)  SkyBlue (#64d2ff)"
-    printm " $OR (6)  Orange (#ff9500)"
-    printm " $RD (7)  Red (#ff453a)"
-    printm " $WT (8)  White (#ffffff)"
-    printm " $DG (9)  Dark Gray (#555555)"
-    printm " $PK (10) Light-Pink (#ff70a6)"
-    printm " $MT (11) Mint-Green (#64ffda)"
-    printm " $DG (12) Black (#000000)"
-    printm ""
-    printb "╚══════════════════════════════╝"
-    printf "%b" "$menu_buffer"
-    while true; do
-        selection
-        case "$choice" in
-            1)  selected_hex="#0096ff"; selected_ansi="$NB" ;;
-            2)  selected_hex="#30d158"; selected_ansi="$LG" ;;
-            3)  selected_hex="#bf40bf"; selected_ansi="$MP" ;;
-            4)  selected_hex="#ffd60a"; selected_ansi="$YW" ;;
-            5)  selected_hex="#64d2ff"; selected_ansi="$SB" ;;
-            6)  selected_hex="#ff9500"; selected_ansi="$OR" ;;
-            7)  selected_hex="#ff453a"; selected_ansi="$RD" ;;
-            8)  selected_hex="#ffffff"; selected_ansi="$WT" ;;
-            9)  selected_hex="#555555"; selected_ansi="$DG" ;;
-            10) selected_hex="#ff70a6"; selected_ansi="$PK" ;;
-            11) selected_hex="#64ffda"; selected_ansi="$MT" ;;
-            12) selected_hex="#000000"; selected_ansi="$DG" ;;
-            *) freeze 2; continue ;;
-        esac
-        break
-    done
-}
-
-get_node_nick() {
-    local node_ip="$1" key
-    key="NODE_NICK_$(printf '%s' "$node_ip" | tr '.' '_')"
-    [ -f "$CONFIG" ] || return 0
-    awk -v key="$key" '
-        index($0, key "=\"") == 1 {
-            value = substr($0, length(key) + 3)
-            sub(/\"$/, "", value)
-            print value
-            exit
-        }
-    ' "$CONFIG" 2>/dev/null
-}
-
-get_usb() {
-    [ -n "$ROOT_PATH" ] && return 0
-    ROOT_PATH="$(awk '$1 ~ /^\/dev\/sd/ && $2 ~ /^\/tmp\/mnt\// {print $2}' /proc/mounts | sort -u | head -n 1)"
+do_hash_check() {
+    local file="$1" hash=""
+    [ -f "$file" ] || return 1
+    hash=$(sha256sum "$file" 2>/dev/null | awk '{print $1}')
+    [ "${#hash}" -eq 64 ] || hash=$(busybox sha256sum "$file" 2>/dev/null | awk '{print $1}')
+    [ "${#hash}" -eq 64 ] || hash=$(openssl dgst -sha256 "$file" 2>/dev/null | awk '{print $NF}')
+    [ "${#hash}" -eq 64 ] || return 1
+    printf '%s\n' "$hash"
 }
 
 check_github() {
@@ -570,7 +471,7 @@ check_github() {
         if [ -n "$REMOTE_VERSION" ]; then
             rc=0
             if [ -f "$REPORT_SCRIPT" ]; then
-                if command -v cmp >/dev/null 2>&1; then
+                if [ -x /usr/bin/cmp ] || [ -x /opt/bin/cmp ]; then
                     if cmp -s "$REPORT_SCRIPT" "$remote_tmp" >/dev/null 2>&1; then
                         LOCAL_HASH="same"; REMOTE_HASH="same"
                     else
@@ -600,97 +501,6 @@ GHCACHE
 
     rm -f "$remote_tmp"
     return "$rc"
-}
-
-wr_curl() {
-    local url="$1" out="$2" max_t="${3:-25}" rc=0
-    curl -sfL --connect-timeout 10 --max-time "$max_t" --retry 3 --retry-delay 1 "$url" -o "$out" 2>/dev/null
-    rc=$?
-    if [ "$rc" -ne 0 ] || [ ! -s "$out" ]; then
-        curl -4 -sfL --connect-timeout 10 --max-time "$max_t" --retry 2 --retry-delay 1 "$url" -o "$out" 2>/dev/null
-        rc=$?
-    fi
-    if [ "$rc" -eq 0 ] && [ ! -s "$out" ]; then
-        return 1
-    fi
-    return "$rc"
-}
-
-do_hash_check() {
-    local file="$1" hash=""
-    [ -f "$file" ] || return 1
-    hash=$(sha256sum "$file" 2>/dev/null | awk '{print $1}')
-    [ "${#hash}" -eq 64 ] || hash=$(busybox sha256sum "$file" 2>/dev/null | awk '{print $1}')
-    [ "${#hash}" -eq 64 ] || hash=$(openssl dgst -sha256 "$file" 2>/dev/null | awk '{print $NF}')
-    [ "${#hash}" -eq 64 ] || return 1
-    printf '%s\n' "$hash"
-}
-
-do_install() {
-	if [ "$(nvram get jffs2_scripts)" != "1" ]; then
-        echo -e "\n$RD[!] ERROR: JFFS custom scripts not enabled.$NC"
-        pause; return 1
-    fi
-
-    mkdir -p "$INSTALL_DIR" 2>/dev/null
-    if [ ! -f "$CONFIG" ]; then touch "$CONFIG"; fi
-
-    is_update=0
-	if [ -f "$REPORT_SCRIPT" ]; then is_update=1; fi
-
-    if [ "$is_update" = "1" ]; then
-        while true; do
-            check_version do_install
-            printf "Do you want to $UP (y/n): "
-            read -r update
-            case "$update" in y|Y) break ;; n|N) return 0 ;; *) freeze 4 ;; esac
-        done
-    fi
-
-    echo -e "\n$GR[+] Downloading latest version (${WH}v$REMOTE_VERSION$GR)$NC"
-    do_update || return 1
-
-    if [ "$is_update" = "1" ]; then
-        echo -e "$BL[✓] Wireless Report successfully installed.$NC"
-		send_counter update
-        printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
-        read -r discard
-        sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
-        export WR_JUST_UPDATED=1
-        exec "$REPORT_SCRIPT" install "$@"
-		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2
-        exit 1
-	fi
-
-    echo -e "\n$GR[+] Mounting Tab Wireless Report$NC\n"
-    mount_webpage
-    WR_JUST_UPDATED=0
-    echo -e "$GR[+] Processing Wireless Report Files...$NC\n"
-
-    mkdir -p "$(dirname "$PROFILE_ADD")"
-    [ ! -f "$PROFILE_ADD" ] && touch "$PROFILE_ADD"
-    if ! grep -q "alias wr=" "$PROFILE_ADD" 2>/dev/null; then
-        echo "alias wr=\"$REPORT_SCRIPT install\" # added by Wireless Report" >> "$PROFILE_ADD"
-        echo -e "\n$GR[+] Adding alias 'wr' to $PROFILE_ADD$NC"
-    fi
-
-    if [ ! -f "$SS_FILE" ]; then echo "#!/bin/sh" > "$SS_FILE"; fi
-    sed -i "\|$REPORT_SCRIPT|d" "$SS_FILE" 2>/dev/null
-    echo "$REPORT_SCRIPT mount & # Mount Wireless Report" >> "$SS_FILE"
-    chmod 755 "$SS_FILE"
-
-    if [ ! -f "$SE_FILE" ]; then echo "#!/bin/sh" > "$SE_FILE"; fi
-    sed -i "\|$REPORT_SCRIPT|d" "$SE_FILE" 2>/dev/null
-    echo 'case "$1:$2" in start:wireless*) '"$REPORT_SCRIPT"' "$2" & ;; esac # Wireless Report' >> "$SE_FILE"
-    chmod 755 "$SE_FILE"
-
-    SCRIPT_VERSION="$REMOTE_VERSION"
-    sys_log "(v$SCRIPT_VERSION) successfully installed."
-    send_counter install
-    echo -e "$GR[✓] SUCCESS: Installation complete!$NC\n"
-    echo -e "$YL[i] To access Report, navigate to Advanced Settings > Wireless "
-    echo -e "$YL    in the ASUS WebGUI and select the Wireless Report tab on the far right.$NC\n"
-    pause
 }
 
 get_ed25519_pubkey() {
@@ -762,6 +572,158 @@ verify_file_sigs() {
     return 1
 }
 
+do_verify_signature() {
+    local TARGET_SCRIPT="${1:-$REPORT_SCRIPT}"
+    local TARGET_SIG="${2:-${TARGET_SCRIPT}.sig}"
+    local TARGET_SIG2="${3:-${TARGET_SCRIPT}.sig2}"
+    local RC=1
+
+    local OPENSSL
+    OPENSSL=$(get_openssl)
+
+    if [ -z "$OPENSSL" ]; then
+        HEADER_TEXT="⚠ Verification Unavailable<br><span style=\"color:#ffaa00;font-weight:normal;\">Requires Entware openssl-util</span>"
+        SHELL_TEXT="$YL⚠ Verification Unavailable (opkg install openssl-util)$NC"
+        return 1
+    fi
+
+    if verify_file_sigs "$OPENSSL" "$TARGET_SCRIPT" "$TARGET_SIG" "$TARGET_SIG2"; then
+        RC=0
+    fi
+
+    ICON_ED="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#34d399\" d=\"M12 1l3.09 2.26L19 2.7l.72 3.87L23 8.83l-1.58 3.6L23 16.03l-3.28 2.26L19 22.16l-3.91-.56L12 23.86l-3.09-2.26L5 22.16l-.72-3.87L1 16.03l1.58-3.6L1 8.83l3.28-2.26L5 2.7l3.91.56L12 1z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8 12.5l2.7 2.7L16.5 9.4\"/></svg>"
+
+    ICON_PQ="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#38bdf8\" d=\"M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.5 12.3l2.4 2.4 4.8-4.8\"/></svg>"
+
+    ICON_ERR="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#ff5555\" d=\"M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" d=\"M9 9l6 6M15 9l-6 6\"/></svg>"
+
+    if [ "$RC" -eq 0 ]; then
+        if [ "${PQ_OK:-0}" -eq 1 ]; then
+            HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Post-Quantum Signature Verified</span>"
+            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"; SHELL_TEXT2="$BL✓ Post-Quantum Verified$NC"
+        else
+            HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Integrity OK</span>"
+            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"
+        fi
+    else
+        HEADER_TEXT="<span style=\"color:#ff5555;\">${ICON_ERR}Signature Checks Failed</span><br><span style=\"color:#ff5555;font-weight:normal;\">${ICON_ERR}Untrusted or Missing Signatures</span>"
+        SHELL_TEXT="$RD✕ Signatures Failed$NC"
+    fi
+    return "$RC"
+}
+
+device_default_colors() {
+    MAIN_COLOR="${MAIN_COLOR:-#0096ff}"
+    NODE_COLORS="${NODE_COLORS:-#30d158 #bf40bf #ffd60a #64d2ff #ff9500 #ff453a #ffffff #ff70a6 #64ffda}"
+}
+
+get_mesh_nodes() {
+	local ASUS_DEVICE_LIST MAIN_IP
+	MAIN_IP=$(nvram get lan_ipaddr)
+	ASUS_DEVICE_LIST=$(nvram get asus_device_list)
+	MESH_NODES=$(printf '%s\n' "$ASUS_DEVICE_LIST" |
+        sed 's/</\n/g' |
+		awk -F '>' -v main_ip="$MAIN_IP" '
+			NF >= 4 && $2 != "" && $3 != "" && $3 != main_ip && $NF == "2" && !seen[$3]++ {
+				print $2 "|" $3
+			}
+		' |
+        sort -t . -k 4,4n)
+
+    if [ -f "$CONFIG" ]; then
+        local saved_mesh_nodes=""
+        saved_mesh_nodes=$(grep '^AIMESH_NODES=' "$CONFIG" 2>/dev/null | cut -d'"' -f2)
+        if [ -n "$saved_mesh_nodes" ]; then
+            local live_count=0
+            for node in $MESH_NODES; do
+                live_count=$((live_count + 1))
+            done
+            local saved_count=0
+            for node in $saved_mesh_nodes; do
+                saved_count=$((saved_count + 1))
+            done
+            if [ "$live_count" -ne "$saved_count" ]; then
+                sed -i '/^AIMESH_NODES=/d' "$CONFIG"
+                AIMESH_NODES=""; RR="1"
+            else
+                MESH_NODES="$saved_mesh_nodes"
+            fi
+        fi
+    fi
+}
+
+get_usb() {
+    [ -n "$ROOT_PATH" ] && return 0
+    ROOT_PATH="$(awk '$1 ~ /^\/dev\/sd/ && $2 ~ /^\/tmp\/mnt\// {print $2}' /proc/mounts | sort -u | head -n 1)"
+}
+
+do_install() {
+	if [ "$(nvram get jffs2_scripts)" != "1" ]; then
+        echo -e "\n$RD[!] ERROR: JFFS custom scripts not enabled.$NC"
+        pause; return 1
+    fi
+
+    mkdir -p "$INSTALL_DIR" 2>/dev/null
+    if [ ! -f "$CONFIG" ]; then touch "$CONFIG"; fi
+
+    is_update=0
+	if [ -f "$REPORT_SCRIPT" ]; then is_update=1; fi
+
+    if [ "$is_update" = "1" ]; then
+        while true; do
+            check_version do_install
+            printf "Do you want to $UP (y/n): "
+            read -r update
+            case "$update" in y|Y) break ;; n|N) return 0 ;; *) freeze 4 ;; esac
+        done
+    fi
+
+    echo -e "\n$GR[+] Downloading latest version (${WH}v$REMOTE_VERSION$GR)$NC"
+    do_update || return 1
+
+    if [ "$is_update" = "1" ]; then
+        echo -e "$BL[✓] Wireless Report successfully installed.$NC"
+		send_counter update
+        printf "\nPress $BL[Enter]$NC to apply changes & restart script..."
+        read -r discard
+        sys_log "Shell Update: (v$REMOTE_VERSION) successfully installed."
+        export WR_JUST_UPDATED=1
+        exec "$REPORT_SCRIPT" install "$@"
+		echo -e "\n$RD[!] Error: Failed to restart script!$NC" >&2
+        exit 1
+	fi
+
+    echo -e "\n$GR[+] Mounting Tab Wireless Report$NC\n"
+    mount_webpage
+    WR_JUST_UPDATED=0
+    echo -e "$GR[+] Processing Wireless Report Files...$NC\n"
+
+    mkdir -p "$(dirname "$PROFILE_ADD")"
+    [ ! -f "$PROFILE_ADD" ] && touch "$PROFILE_ADD"
+    if ! grep -q "alias wr=" "$PROFILE_ADD" 2>/dev/null; then
+        echo "alias wr=\"$REPORT_SCRIPT install\" # added by Wireless Report" >> "$PROFILE_ADD"
+        echo -e "\n$GR[+] Adding alias 'wr' to $PROFILE_ADD$NC"
+    fi
+
+    if [ ! -f "$SS_FILE" ]; then echo "#!/bin/sh" > "$SS_FILE"; fi
+    sed -i "\|$REPORT_SCRIPT|d" "$SS_FILE" 2>/dev/null
+    echo "$REPORT_SCRIPT mount & # Mount Wireless Report" >> "$SS_FILE"
+    chmod 755 "$SS_FILE"
+
+    if [ ! -f "$SE_FILE" ]; then echo "#!/bin/sh" > "$SE_FILE"; fi
+    sed -i "\|$REPORT_SCRIPT|d" "$SE_FILE" 2>/dev/null
+    echo 'case "$1:$2" in start:wireless*) '"$REPORT_SCRIPT"' "$2" & ;; esac # Wireless Report' >> "$SE_FILE"
+    chmod 755 "$SE_FILE"
+
+    SCRIPT_VERSION="$REMOTE_VERSION"
+    sys_log "(v$SCRIPT_VERSION) successfully installed."
+    send_counter install
+    echo -e "$GR[✓] SUCCESS: Installation complete!$NC\n"
+    echo -e "$YL[i] To access Report, navigate to Advanced Settings > Wireless "
+    echo -e "$YL    in the ASUS WebGUI and select the Wireless Report tab on the far right.$NC\n"
+    pause
+}
+
 do_update() {
     local OPENSSL
     OPENSSL=$(get_openssl)
@@ -830,44 +792,29 @@ do_update() {
     fi
 }
 
-do_verify_signature() {
-    local TARGET_SCRIPT="${1:-$REPORT_SCRIPT}"
-    local TARGET_SIG="${2:-${TARGET_SCRIPT}.sig}"
-    local TARGET_SIG2="${3:-${TARGET_SCRIPT}.sig2}"
-    local RC=1
-
-    local OPENSSL
-    OPENSSL=$(get_openssl)
-
-    if [ -z "$OPENSSL" ]; then
-        HEADER_TEXT="⚠ Verification Unavailable<br><span style=\"color:#ffaa00;font-weight:normal;\">Requires Entware openssl-util</span>"
-        SHELL_TEXT="$YL⚠ Verification Unavailable (opkg install openssl-util)$NC"
+ScriptUpdateFromAMTM() {
+    doScriptUpdateFromAMTM=true
+    if [ "$doScriptUpdateFromAMTM" != "true" ]; then
+        printf "Automatic updates via AMTM are currently disabled."
         return 1
     fi
-
-    if verify_file_sigs "$OPENSSL" "$TARGET_SCRIPT" "$TARGET_SIG" "$TARGET_SIG2"; then
-        RC=0
+    if [ "$1" = "check" ]; then return 0; fi
+    if check_github force && do_update; then
+        echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n"
+        echo -e "  [✓] Wireless Report successfully updated.\n"
+        sys_log "AMTM Update: (v$REMOTE_VERSION) successfully installed."
+        send_counter update
+        return 0
     fi
+    return 1
+}
 
-    ICON_ED="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#34d399\" d=\"M12 1l3.09 2.26L19 2.7l.72 3.87L23 8.83l-1.58 3.6L23 16.03l-3.28 2.26L19 22.16l-3.91-.56L12 23.86l-3.09-2.26L5 22.16l-.72-3.87L1 16.03l1.58-3.6L1 8.83l3.28-2.26L5 2.7l3.91.56L12 1z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8 12.5l2.7 2.7L16.5 9.4\"/></svg>"
-
-    ICON_PQ="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#38bdf8\" d=\"M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.5 12.3l2.4 2.4 4.8-4.8\"/></svg>"
-
-    ICON_ERR="<svg style=\"vertical-align:-2px;margin-right:4px;\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\"><path fill=\"#ff5555\" d=\"M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z\"/><path fill=\"none\" stroke=\"#0b141a\" stroke-width=\"2.6\" stroke-linecap=\"round\" d=\"M9 9l6 6M15 9l-6 6\"/></svg>"
-
-    if [ "$RC" -eq 0 ]; then
-        if [ "${PQ_OK:-0}" -eq 1 ]; then
-            HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Post-Quantum Signature Verified</span>"
-            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"; SHELL_TEXT2="$BL✓ Post-Quantum Verified$NC"
-        else
-            HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Integrity OK</span>"
-            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"
-        fi
-    else
-        HEADER_TEXT="<span style=\"color:#ff5555;\">${ICON_ERR}Signature Checks Failed</span><br><span style=\"color:#ff5555;font-weight:normal;\">${ICON_ERR}Untrusted or Missing Signatures</span>"
-        SHELL_TEXT="$RD✕ Signatures Failed$NC"
+do_renew_webpage() {
+    WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1
+    if [ -n "$INSTALLED_PAGE" ]; then
+        umount "/www/user/$INSTALLED_PAGE" 2>/dev/null
+        mount -o bind "$WEB_PAGE" "/www/user/$INSTALLED_PAGE"
     fi
-    return "$RC"
 }
 
 last_update() {
@@ -888,23 +835,6 @@ last_check() {
     else
         echo "LAST_CHECK=\"$LAST_CHECK\"" >> "$CONFIG"
     fi
-}
-
-ScriptUpdateFromAMTM() {
-    doScriptUpdateFromAMTM=true
-    if [ "$doScriptUpdateFromAMTM" != "true" ]; then
-        printf "Automatic updates via AMTM are currently disabled."
-        return 1
-    fi
-    if [ "$1" = "check" ]; then return 0; fi
-    if check_github force && do_update; then
-        echo -e "  [+] Downloading latest version (v$REMOTE_VERSION)\n"
-        echo -e "  [✓] Wireless Report successfully updated.\n"
-        sys_log "AMTM Update: (v$REMOTE_VERSION) successfully installed."
-        send_counter update
-        return 0
-    fi
-    return 1
 }
 
 webui_update() {
@@ -1013,14 +943,6 @@ mount_webpage() {
     WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1 &
 }
 
-do_renew_webpage() {
-    WR_JUST_UPDATED="${WR_JUST_UPDATED:-0}" "$REPORT_SCRIPT" >/dev/null 2>&1
-    if [ -n "$INSTALLED_PAGE" ]; then
-        umount "/www/user/$INSTALLED_PAGE" 2>/dev/null
-        mount -o bind "$WEB_PAGE" "/www/user/$INSTALLED_PAGE"
-    fi
-}
-
 do_uninstall() {
     echo -e "\n$RD[!] WARNING: Removing Wireless Report...$NC\n"
     while true; do
@@ -1056,6 +978,84 @@ do_uninstall() {
     sys_log "(v$SCRIPT_VERSION) successfully uninstalled."
     echo -e "$GR[+] Success: Wireless Report uninstalled.$NC\n"
 	pause
+}
+
+get_hex_to_ansi() {
+    PK='\033[38;5;211m'; LG='\033[38;5;82m'; MP='\033[38;5;133m'
+    RD='\033[38;5;196m'; NB='\033[38;5;39m'; OR='\033[38;5;208m'
+    YW='\033[38;5;226m'; SB='\033[38;5;75m'; BK='\033[30m'
+    WT='\033[38;5;231m'; MT='\033[38;5;86m'; DG='\033[0;90m'
+    case "$1" in
+        "#0096ff") echo -e "$NB" ;;
+        "#30d158") echo -e "$LG" ;;
+        "#bf40bf") echo -e "$MP" ;;
+        "#ffd60a") echo -e "$YW" ;;
+        "#64d2ff") echo -e "$SB" ;;
+        "#ff9500") echo -e "$OR" ;;
+        "#ff453a") echo -e "$RD" ;;
+        "#ffffff") echo -e "$WT" ;;
+        "#555555") echo -e "$DG" ;;
+        "#ff70a6") echo -e "$PK" ;;
+        "#64ffda") echo -e "$MT" ;;
+        "#000000") echo -e "$DG" ;;
+        *)         echo -e "$NC" ;;
+    esac
+}
+
+get_hex_ansi_selection() {
+    menu_vars; MB=30
+    printb "╔══════════════════════════════╗"
+    printm "      Hex Color Pallete"
+    printb "╠══════════════════════════════╣"
+    printm ""
+    printm " $NB (1)  Neon-Blue (#0096ff)"
+    printm " $LG (2)  Lime-Green (#30d158)"
+    printm " $MP (3)  Med-Purple (#bf40bf)"
+    printm " $YW (4)  Yellow (#ffd60a)"
+    printm " $SB (5)  SkyBlue (#64d2ff)"
+    printm " $OR (6)  Orange (#ff9500)"
+    printm " $RD (7)  Red (#ff453a)"
+    printm " $WT (8)  White (#ffffff)"
+    printm " $DG (9)  Dark Gray (#555555)"
+    printm " $PK (10) Light-Pink (#ff70a6)"
+    printm " $MT (11) Mint-Green (#64ffda)"
+    printm " $DG (12) Black (#000000)"
+    printm ""
+    printb "╚══════════════════════════════╝"
+    printf "%b" "$menu_buffer"
+    while true; do
+        selection
+        case "$choice" in
+            1)  selected_hex="#0096ff"; selected_ansi="$NB" ;;
+            2)  selected_hex="#30d158"; selected_ansi="$LG" ;;
+            3)  selected_hex="#bf40bf"; selected_ansi="$MP" ;;
+            4)  selected_hex="#ffd60a"; selected_ansi="$YW" ;;
+            5)  selected_hex="#64d2ff"; selected_ansi="$SB" ;;
+            6)  selected_hex="#ff9500"; selected_ansi="$OR" ;;
+            7)  selected_hex="#ff453a"; selected_ansi="$RD" ;;
+            8)  selected_hex="#ffffff"; selected_ansi="$WT" ;;
+            9)  selected_hex="#555555"; selected_ansi="$DG" ;;
+            10) selected_hex="#ff70a6"; selected_ansi="$PK" ;;
+            11) selected_hex="#64ffda"; selected_ansi="$MT" ;;
+            12) selected_hex="#000000"; selected_ansi="$DG" ;;
+            *) freeze 2; continue ;;
+        esac
+        break
+    done
+}
+
+get_node_nick() {
+    local node_ip="$1" key
+    key="NODE_NICK_$(printf '%s' "$node_ip" | tr '.' '_')"
+    [ -f "$CONFIG" ] || return 0
+    awk -v key="$key" '
+        index($0, key "=\"") == 1 {
+            value = substr($0, length(key) + 3)
+            sub(/\"$/, "", value)
+            print value
+            exit
+        }
+    ' "$CONFIG" 2>/dev/null
 }
 
 set_date_time() {
