@@ -25,8 +25,6 @@
 #                    Browser/API Version                          #
 #                API coded by ExtremeFiretop                      #
 #═════════════════════════════════════════════════════════════════#
-#        shellcheck shell=sh disable=SC2086,SC2155,SC3043         #
-#═════════════════════════════════════════════════════════════════#
 
 SCRIPT_VERSION="3.9.1"
 INSTALL_DIR="/jffs/addons/wireless_report"
@@ -467,7 +465,7 @@ check_github() {
         REMOTE_VERSION=""; LOCAL_HASH=""; REMOTE_HASH=""
     fi
 
-    if wr_curl "$GITHUB" "$remote_tmp" 25; then
+    if wr_curl "$GITHUB" "$remote_tmp" 10; then
         REMOTE_VERSION=$(awk -F'"' '/^SCRIPT_VERSION="/ { gsub(/[^0-9.]/, "", $2); print $2; exit }' "$remote_tmp")
         if [ -n "$REMOTE_VERSION" ]; then
             rc=0
