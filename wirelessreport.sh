@@ -133,6 +133,7 @@ check_version() {
         fi
     fi
     if [ "$STATE" != "$prev_state" ] || [ ! -f "$CONFIG" ]; then
+        mkdir -p "$(dirname "$CONFIG")"
         if [ -f "$CONFIG" ]; then
             grep -v '^STATE=' "$CONFIG" > "${CONFIG}.tmp" 2>/dev/null || : > "${CONFIG}.tmp"
         else
@@ -703,7 +704,7 @@ do_install() {
 
     echo -e "\n$GR[+] Mounting Tab Wireless Report$NC\n"
     mount_webpage
-    WR_JUST_UPDATED=0
+
     echo -e "$GR[+] Processing Wireless Report Files...$NC\n"
 
     mkdir -p "$(dirname "$PROFILE_ADD")"
@@ -728,8 +729,11 @@ do_install() {
     send_counter install
     echo -e "$GR[✓] SUCCESS: Installation complete!$NC\n"
     echo -e "$YL[i] To access Report, navigate to Advanced Settings > Wireless "
-    echo -e "$YL    in the ASUS WebGUI and select the Wireless Report tab on the far right.$NC\n"
+    echo -e "$YL    in the ASUS WebGUI and select the Wireless Report tab on the far right.$NC"
     pause
+    export WR_JUST_UPDATED=1
+    exec "$REPORT_SCRIPT" install "$@"
+    echo -e "$RD[!]Error: Failed to restart script!$NC" >&2; exit 1
 }
 
 do_update() {
