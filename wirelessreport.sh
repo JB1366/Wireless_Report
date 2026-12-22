@@ -538,45 +538,73 @@ get_openssl() {
     return 1
 }
 
+vfs_tmp() {
+    echo "/tmp/wr_${1}.$$.$(date +%s 2>/dev/null || echo 0).${RANDOM:-0}"
+}
+
 verify_file_sigs() {
     local OPENSSL="$1"
     local FILE="$2"
     local SIG1="$3"
     local SIG2="$4"
-    local TMP_PUB1="/tmp/wr_pub1.$$"
-    local TMP_PUB2="/tmp/wr_pub2.$$"
-    local TMP_HASH="/tmp/wr_hash.$$"
-    local TMP_SIG2_BIN="/tmp/wr_sig2.$$"
+    local TMP_PUB1="$(vfs_tmp pub1)"
+    local TMP_PUB2="$(vfs_tmp pub2)"
+    local TMP_HASH="$(vfs_tmp hash)"
+    local TMP_HASH_TMP="$(vfs_tmp hashtmp)"
+    local TMP_SIG2_BIN="$(vfs_tmp sig2)"
+    local rc=1
 
     PQ_OK=0
+
     [ -f "$FILE" ] && [ -s "$SIG1" ] && [ -s "$SIG2" ] || return 1
 
-    get_ed25519_pubkey > "$TMP_PUB1"
-    if ! "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB1" -rawin -in "$FILE" -sigfile "$SIG1" >/dev/null 2>&1; then
+    # --- Ed25519 RAW verification ---
+    if ! get_ed25519_pubkey > "$TMP_PUB1" || [ ! -s "$TMP_PUB1" ]; then
+        rm -f "$TMP_PUB1"
+        return 1
+    fi
+
+    if ! "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB1" \
+            -rawin -in "$FILE" -sigfile "$SIG1" >/dev/null 2>&1; then
         rm -f "$TMP_PUB1"
         return 1
     fi
     rm -f "$TMP_PUB1"
 
-    get_pq_pubkey > "$TMP_PUB2"
+    # --- Post-quantum verification ---
+    if ! get_pq_pubkey > "$TMP_PUB2" || [ ! -s "$TMP_PUB2" ]; then
+        rm -f "$TMP_PUB2"
+        return 1
+    fi
+
     if ! "$OPENSSL" pkey -pubin -in "$TMP_PUB2" -noout >/dev/null 2>&1; then
         rm -f "$TMP_PUB2"
         return 1
     fi
-    if ! do_hash_check "$FILE" | cut -c1-64 > "$TMP_HASH" || [ ! -s "$TMP_HASH" ]; then
-        rm -f "$TMP_PUB2" "$TMP_HASH"
+
+    # --- Hash extraction ---
+    if ! do_hash_check "$FILE" > "$TMP_HASH_TMP" 2>/dev/null || \
+       ! cut -c1-64 < "$TMP_HASH_TMP" > "$TMP_HASH" || \
+       [ ! -s "$TMP_HASH" ]; then
+        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_HASH_TMP"
+        return 1
+    fi
+    rm -f "$TMP_HASH_TMP"
+
+    if ! "$OPENSSL" base64 -d -A -in "$SIG2" -out "$TMP_SIG2_BIN" 2>/dev/null || \
+       [ ! -s "$TMP_SIG2_BIN" ]; then
+        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
         return 1
     fi
 
-    "$OPENSSL" base64 -d -A -in "$SIG2" -out "$TMP_SIG2_BIN" 2>/dev/null
-    if [ -s "$TMP_SIG2_BIN" ] && \
-       "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB2" -rawin -in "$TMP_HASH" -sigfile "$TMP_SIG2_BIN" >/dev/null 2>&1; then
+    if "$OPENSSL" pkeyutl -verify -pubin -inkey "$TMP_PUB2" \
+            -rawin -in "$TMP_HASH" -sigfile "$TMP_SIG2_BIN" >/dev/null 2>&1; then
         PQ_OK=1
-        rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
-        return 0
+        rc=0
     fi
+
     rm -f "$TMP_PUB2" "$TMP_HASH" "$TMP_SIG2_BIN"
-    return 1
+    return $rc
 }
 
 do_verify_signature() {
