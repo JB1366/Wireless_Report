@@ -6,6 +6,15 @@ $\color{blue}{\Large\text{Overview}}$<br>
 Wireless Report provides a comprehensive, sortable overview of your entire wireless network. It brings critical data to the forefront—such as real-time RSSI for node-connected devices—that is typically missing from the ASUS Network Map. Once installed, a dedicated tab is added to the Wireless menu in the ASUS WebGUI. This interface features interactive column headers for custom sorting and multi-view columns that allow you to toggle between data points like MAC/IP addresses and SSID/Wireless Interface.
 \
 \
+$\color{blue}{\Large\text{Signature Verification (Ed25519 + Post-Quantum)}}$<br>
+Releases are dual-signed so the router can verify both authenticity and integrity before trusting a file:
+
+  * Ed25519: Checked directly against the file bytes using OpenSSL pkeyutl -verify with a pinned public key and a 64-byte signature (SIG1).
+
+  * Post-Quantum / SLH-DSA (base64 digest signature): Checked against the file's 64-character hex digest (with a trailing newline matching the signer) using a pinned public key and a single-line base64 signature (SIG2).
+
+Pinned public keys and fingerprints are listed at the bottom of this README.
+
 $\color{blue}{\Large\text{The Motivation}}$<br>
 I created this script to solve a specific gap in the ASUS WebGUI: the lack of real-time AiMesh node data. The absence of RSSI parameters on nodes was the primary motivation for this addon. By consolidating all wireless devices into a single, unified table, this report allows you to monitor your entire network at a glance. Because ASUS firmware can be slow to roam devices to the optimal router or node, this report provides the visibility needed to manually tune and optimize client connectivity much faster and more accurately.
 \
