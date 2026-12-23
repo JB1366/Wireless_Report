@@ -95,7 +95,7 @@ $\color{green}{\text{Option (8):}}$ Set Report Options
    * $\color{green}{\text{Colored Hostnames:}}$ The entire hostname text dynamically takes on the color of its connected node. The tracking superscripts are seamlessly hidden using invisible styling, preserving your right-click table sorting perfectly without breaking the visual layout.<br>
  * $\color{blue}{\text{Toggle RSSI Tooltips:}}$ Hover over any RSSI value to display a trend indicator with your configured history (up to 20 readings).
 
-![Instructions14](images/Instructions14.png)<br>
+![Instructions4](images/Instructions4.png)<br>
 \
 \
 $\color{green}{\text{Option (9):}}$ Set Header/Menu Border Color: Customize the color of the UI logo and menu borders.<br>
@@ -146,6 +146,14 @@ Wireless Report is designed to be more than just a static table. Use these inter
 
 \
 \
+$\color{blue}{\Large\text{New WebUI Options Button}}$<br>
+A new **Options** button (gear icon) has been added to the right side of the main toolbar. Click it to toggle and customize the shown option buttons directly in the WebGUI—without needing to drop back into the SSH menu:
+
+- $\color{green}{\text{Quick Toggles:}}$ Turn **Runtime**, **Backhaul**, and **RSSI Tooltips** on or off, adjust the **Uptime Pulse** interval, or launch **Popout View**.
+- $\color{green}{\text{Display Controls:}}$ Switch **Hostname** styling, **IP Padding**, **Set Date & Time** format, and **Themes** from the bottom row dropdowns.
+
+![Instructions15](images/Instructions15.png)<br>
+
 $\color{blue}{\Large\text{Updates}}$<br>
 You can update Wireless Report using one of the following two methods:
 
