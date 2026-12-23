@@ -42,7 +42,7 @@ curl -sfL https://raw.githubusercontent.com/JB1366/Wireless_Report/main/wireless
 
 Note that both methods only initiate the install screen, the installation is NOT COMPLETE at this point.<br>
 
-![Instructions1](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions1.png)
+![Instructions1](images/Instructions1.png)
 
 $\color{blue}{\text{Step 2:}}$ Select option $\color{blue}{\text{(1)}}$ from the menu to begin.<br>
 You only need to perform this full step during the initial setup and subsequent updates. The script will automatically perform the following:
@@ -59,27 +59,27 @@ $\color{blue}{\Large\text{Optional Configuration:}}$<br>
 
 $\color{green}{\text{Option (3):}}$ Set Date/Time: Toggle different date/time formats. Default is $\color{green}{\text{(1)}}$, if you do nothing.<br>
 
-![Instructions2](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions2.png)<br>
+![Instructions2](images/Instructions2.png)<br>
 \
 \
 $\color{green}{\text{Option (4):}}$ Set Device Nicknames: By default, the report uses your device model numbers (e.g., GT-BE98_PRO). Use this option to give your hardware friendly names (up to 25 characters).<br>
 
-![Instructions3](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions3.png)<br>
+![Instructions3](images/Instructions3.png)<br>
 \
 \
 $\color{green}{\text{Option (5):}}$ Set Device Colors: Customize individual device colors to suit your preference. By default, standard color coding is used.<br>
 
-![Instructions12](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions12.png)<br>
+![Instructions12](images/Instructions12.png)<br>
 \
 \
 $\color{green}{\text{Option (6):}}$ Sort Node Display Order: Customize how AiMesh nodes are arranged in the interface.<br>
 
-![Instructions9](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions9.png)<br>
+![Instructions9](images/Instructions9.png)<br>
 \
 \
 $\color{green}{\text{Option (7):}}$ Set Theme: Switch between Original, Darkmode, and Asus WebUI theme styles.
 
-![Instructions13](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions13.png)<br>
+![Instructions13](images/Instructions13.png)<br>
 \
 \
 $\color{green}{\text{Option (8):}}$ Set Report Options
@@ -95,12 +95,12 @@ $\color{green}{\text{Option (8):}}$ Set Report Options
    * $\color{green}{\text{Colored Hostnames:}}$ The entire hostname text dynamically takes on the color of its connected node. The tracking superscripts are seamlessly hidden using invisible styling, preserving your right-click table sorting perfectly without breaking the visual layout.<br>
  * $\color{blue}{\text{Toggle RSSI Tooltips:}}$ Hover over any RSSI value to display a trend indicator with your configured history (up to 20 readings).
 
-![Instructions4](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions4.png)<br>
+![Instructions14](images/Instructions14.png)<br>
 \
 \
 $\color{green}{\text{Option (9):}}$ Set Header/Menu Border Color: Customize the color of the UI logo and menu borders.<br>
 
-![Instructions5](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions5.png)<br>
+![Instructions5](images/Instructions5.png)<br>
 \
 \
 $\color{blue}{\Large\text{Viewing The Report}}$<br>
@@ -122,7 +122,7 @@ Remember that your UI is interactive! You can toggle between IP vs. MAC and SSID
 \
 $\color{blue}{\Large\text{Split View - Colored Hostnames - Dark Mode Theme}}$<br>
 
-![Instructions6](https://raw.githubusercontent.com/JB1366/Wireless_Report/main/images/Instructions6.png)<br>
+![Instructions6](images/Instructions6.png)<br>
 \
 \
 $\color{blue}{\Large\text{Advanced Viewing + Interactive Features}}$<br>
