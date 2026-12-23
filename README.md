@@ -4,8 +4,19 @@ $\color{blue}{\Large\text{Wireless Report - available on AMTM!}}$<br>
 \
 $\color{blue}{\Large\text{Overview}}$<br>
 Wireless Report provides a comprehensive, sortable overview of your entire wireless network. It brings critical data to the forefront—such as real-time RSSI for node-connected devices—that is typically missing from the ASUS Network Map. Once installed, a dedicated tab is added to the Wireless menu in the ASUS WebGUI. This interface features interactive column headers for custom sorting and multi-view columns that allow you to toggle between data points like MAC/IP addresses and SSID/Wireless Interface.
-\
-\
+
+$\color{blue}{\Large\text{The Motivation}}$<br>
+I created this script to solve a specific gap in the ASUS WebGUI: the lack of real-time AiMesh node data. The absence of RSSI parameters on nodes was the primary motivation for this addon. By consolidating all wireless devices into a single, unified table, this report allows you to monitor your entire network at a glance. Because ASUS firmware can be slow to roam devices to the optimal router or node, this report provides the visibility needed to manually tune and optimize client connectivity much faster and more accurately.
+
+$\color{blue}{\Large\text{Node Data Integration}}$<br>
+The script now utilizes inline Browser/API data integration to seamlessly display data for AiMesh nodes.
+
+$\color{blue}{\Large\text{Pro-Tip: Customizing Hostnames}}$<br>
+To ensure your report shows clean Hostnames (e.g., "Living Room TV") rather than default device names, it is highly recommended to assign manual Hostnames for your frequent clients. You can do this in the LAN > DHCP Server tab, or within Network > Guest Network Pro > Advanced Settings for your specific guest networks.
+
+$\color{blue}{\Large\text{Recommendation}}$<br>
+Since your main router is running Merlin, consider using YazDHCP (available via amtm option j7). It provides a much more intuitive interface for managing assignments, supports easy import/export, and—most importantly—combines both Main and GNP assignments into a single, unified view. While not required for this script to function, it significantly improves the readability of your report.<br>
+
 $\color{blue}{\Large\text{Signature Verification (Ed25519 + Post-Quantum)}}$<br>
 Releases are dual-signed so the router can verify both authenticity and integrity before trusting a file:
 
@@ -14,21 +25,6 @@ Releases are dual-signed so the router can verify both authenticity and integrit
   * Post-Quantum / SLH-DSA (base64 digest signature): Checked against the file's 64-character hex digest (with a trailing newline matching the signer) using a pinned public key and a single-line base64 signature (SIG2).
 
 Pinned public keys and fingerprints are listed at the bottom of this README.
-
-$\color{blue}{\Large\text{The Motivation}}$<br>
-I created this script to solve a specific gap in the ASUS WebGUI: the lack of real-time AiMesh node data. The absence of RSSI parameters on nodes was the primary motivation for this addon. By consolidating all wireless devices into a single, unified table, this report allows you to monitor your entire network at a glance. Because ASUS firmware can be slow to roam devices to the optimal router or node, this report provides the visibility needed to manually tune and optimize client connectivity much faster and more accurately.
-\
-\
-$\color{blue}{\Large\text{Node Data Integration}}$<br>
-The script now utilizes inline Browser/API data integration to seamlessly display data for AiMesh nodes.
-\
-\
-$\color{blue}{\Large\text{Pro-Tip: Customizing Hostnames}}$<br>
-To ensure your report shows clean Hostnames (e.g., "Living Room TV") rather than default device names, it is highly recommended to assign manual Hostnames for your frequent clients. You can do this in the LAN > DHCP Server tab, or within Network > Guest Network Pro > Advanced Settings for your specific guest networks.
-\
-\
-$\color{blue}{\Large\text{Recommendation}}$<br>
-Since your main router is running Merlin, consider using YazDHCP (available via amtm option j7). It provides a much more intuitive interface for managing assignments, supports easy import/export, and—most importantly—combines both Main and GNP assignments into a single, unified view. While not required for this script to function, it significantly improves the readability of your report.<br>
 \
 \
 $\color{blue}{\Large\text{Install}}$<br>
