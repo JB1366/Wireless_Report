@@ -26,7 +26,7 @@
 #                API coded by ExtremeFiretop                      #
 #═════════════════════════════════════════════════════════════════#
 
-SCRIPT_VERSION="3.9.1"
+SCRIPT_VERSION="3.9.2"
 INSTALL_DIR="/jffs/addons/wireless_report"
 REPORT_SCRIPT="$INSTALL_DIR/wirelessreport.sh"
 CONFIG="$INSTALL_DIR/webui.conf"
@@ -59,7 +59,7 @@ show_header() {
 	echo -e "       ██║  ██║███████╗██║     ╚██████╔╝██║  ██║   ██║         "
 	echo -e "       ╚═╝  ╚═╝╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝   ╚═╝         "
 	echo -e "                                                               "
-    echo -e "       $JB_1366                                                "
+    echo -e "    $JB_1366                                                   "
     echo -e "           $JB1366                                             "
     echo -e "                                                               "
     printh  "       $PRODID"                                     "$FWID     "
@@ -72,8 +72,8 @@ install_menu() {
         printb "╔═════════════════════════════════════════════════════════════╗"
         check_version
         printb "╠═════════════════════════════════════════════════════════════╣"
-        printr "  $MM"                                           "$SHELL_TEXT  "
-        printr ""                                               "$SHELL_TEXT2  "
+        printr "  $TIME"                                             "$VERIFY  "
+        printr ""                                                   "$VERIFY2  "
         printm "  $N1  Install/Update"
         printm "  $N2  Uninstall"
 		printm "  $N3  Set Date/Time ($DU)"
@@ -145,33 +145,22 @@ check_version() {
             BLU="<span style='color: #0096ff;'>"; GRE="<span style='color: #30d158;'>"; SP="</span>"
             case "$STATE" in
                 OFFLINE)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
-                    <br> ${BLU}Github Offline or Unreachable$SP \
-                    <br> Last Update: $LAST_UPDATE \
-                    <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP<br>${BLU}Github Offline or Unreachable$SP<br>Last Update: $LAST_UPDATE<br>Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Offline]"
                     UPDATE_TITLE="update-title"
                     ;;
                 OUTDATED)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
-                    <br> ${BLU}New Version$SP v$REMOTE_VERSION$BLU available$SP \
-                    <br> Last Update: $LAST_UPDATE \
-                    <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP<br>${BLU}New Version$SP v$REMOTE_VERSION$BLU available$SP<br>Last Update: $LAST_UPDATE<br>Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [$REMOTE_VERSION]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 HASH_DIFF)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
-                    <br> ${BLU}Hash Update available$SP \
-                    <br> Last Update: $LAST_UPDATE \
-                    <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP<br>${BLU}Hash Update available$SP<br>Last Update: $LAST_UPDATE<br>Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV [Hash]"
                     UPDATE_TITLE="update-title2"
                     ;;
                 UP_TO_DATE|*)
-                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP \
-                    <br> Last Update: $LAST_UPDATE \
-                    <br> Last Check: $LAST_CHECK"
+                    HOVER_TEXT="Current:$GRE v$SCRIPT_VERSION$DEV$SP<br>Last Update: $LAST_UPDATE<br>Last Check: $LAST_CHECK"
                     VERSION_HASH="$DEV"
                     UPDATE_TITLE="update-title"
                     ;;
@@ -196,15 +185,15 @@ check_version() {
         *)
             case "$STATE" in
                 OFFLINE)
-                    printr " $STATUS $RD[Offline]"                              "[GitHub Unreachable]  " ;;
+                    printr " $STATUS $RD[Offline]" "[GitHub Unreachable]  " ;;
                 NOT_INSTALLED)
                     printr " $STATUS $GR[Not Installed]$NC" "Latest Available:$GR v$REMOTE_VERSION$NC  " ;;
                 OUTDATED)
-                    printr " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]"   "$CURRENT  " ;;
+                    printr " $STATUS $GR[New Version ${WH}v$REMOTE_VERSION$GR Available]" "$CURRENT  " ;;
                 HASH_DIFF)
-                    printr " $STATUS $GR[Hash Update Available]"                            "$CURRENT  " ;;
+                    printr " $STATUS $GR[Hash Update Available]" "$CURRENT  " ;;
                 UP_TO_DATE|*)
-                    printr " $STATUS $GR[Up to date]"                                       "$CURRENT  " ;;
+                    printr " $STATUS $GR[Up to date]" "$CURRENT  " ;;
             esac
             ;;
     esac
@@ -230,7 +219,8 @@ menu_vars() {
     if [ -f "$CONFIG" ]; then . "$CONFIG"; fi
     if [ "$RR" = "1" ]; then RR=""; run_report; fi
     menu_buffer=""; MB="61"; echo -e "$B_COLOR"
-    MM="$B_COLOR$CM$NC"
+
+    TIME="$B_COLOR$CM$NC"
     ON="${GR}ON$NC"; OFF="${RD}OFF$NC"
 
     STATUS="$NC STATUS:"
@@ -407,7 +397,7 @@ menu_time_color() {
     FWID="${B_COLOR}FW:${NC} ${fwVersion}"
     COLORS="${MP}C${NB}o${LG}l${YW}o${SB}r${OR}s"
 
-    JB_1366="$NC Copyright (c) 2026 JB_1366 - All Rights Reserved"
+    JB_1366="$NC Copyright (c) 2026-2027 JB_1366 - All Rights Reserved"
     JB1366="$B_COLOR${UL}https://github.com/JB1366/Wireless_Report$NC"
 }
 
@@ -588,7 +578,7 @@ do_verify_signature() {
 
     if [ -z "$OPENSSL" ]; then
         HEADER_TEXT="⚠ Verification Unavailable<br><span style=\"color:#ffaa00;font-weight:normal;\">Requires Entware openssl-util</span>"
-        SHELL_TEXT="$YL⚠ Verification Unavailable (opkg install openssl-util)$NC"
+        VERIFY="$YL⚠ Verification Unavailable (opkg install openssl-util)$NC"
         return 1
     fi
 
@@ -605,14 +595,14 @@ do_verify_signature() {
     if [ "$RC" -eq 0 ]; then
         if [ "${PQ_OK:-0}" -eq 1 ]; then
             HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Post-Quantum Signature Verified</span>"
-            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"; SHELL_TEXT2="$BL✓ Post-Quantum Verified$NC"
+            VERIFY="$GR✓ Ed25519 Verified$NC"; VERIFY2="$BL✓ Post-Quantum Verified$NC"
         else
             HEADER_TEXT="<span style=\"color:#34d399;\">${ICON_ED}Ed25519 Signature Verified</span><br><span style=\"color:#38bdf8;font-weight:normal;\">${ICON_PQ}Integrity OK</span>"
-            SHELL_TEXT="$GR✓ Ed25519 Verified$NC"
+            VERIFY="$GR✓ Ed25519 Verified$NC"
         fi
     else
         HEADER_TEXT="<span style=\"color:#ff5555;\">${ICON_ERR}Signature Checks Failed</span><br><span style=\"color:#ff5555;font-weight:normal;\">${ICON_ERR}Untrusted or Missing Signatures</span>"
-        SHELL_TEXT="$RD✕ Signatures Failed$NC"
+        VERIFY="$RD✕ Signatures Failed$NC"
     fi
     return "$RC"
 }
@@ -2234,17 +2224,8 @@ main_init() {
     install_menu
 }
 
-check_startup() {
-    if grep -qF "$REPORT_SCRIPT" "$SS_FILE" 2>/dev/null && grep -q "inject" "$SS_FILE" 2>/dev/null; then
-        sed -i "\|$REPORT_SCRIPT|d" "$SS_FILE" 2>/dev/null
-        echo "$REPORT_SCRIPT mount & # Mount Wireless Report" >> "$SS_FILE"
-        chmod +x "$SS_FILE"
-    fi
-}
-
 get_mesh_nodes
 device_default_colors
-check_startup
 
 run_report() {
 #══════════════════════════════════════════════════════════════════════════#
