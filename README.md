@@ -1,7 +1,8 @@
 $\color{blue}{\Large\text{Wireless Report - available on AMTM!}}$<br>
 **Developer:** JB_1366<br>
-\
-\
+
+[![GitHub release](https://img.shields.io/github/v/release/JB1366/Wireless_Report)](https://github.com/JB1366/Wireless_Report/releases)
+
 $\color{blue}{\Large\text{Overview}}$<br>
 Wireless Report provides a comprehensive, sortable overview of your entire wireless network. It brings critical data to the forefront—such as real-time RSSI for node-connected devices—that is typically missing from the ASUS Network Map. Once installed, a dedicated tab is added to the Wireless menu in the ASUS WebGUI. This interface features interactive column headers for custom sorting and multi-view columns that allow you to toggle between data points like MAC/IP addresses and SSID/Wireless Interface.
 
