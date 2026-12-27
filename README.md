@@ -18,14 +18,14 @@ To ensure your report shows clean Hostnames (e.g., "Living Room TV") rather than
 $\color{blue}{\Large\text{Recommendation}}$<br>
 Since your main router is running Merlin, consider using YazDHCP (available via amtm option j7). It provides a much more intuitive interface for managing assignments, supports easy import/export, and—most importantly—combines both Main and GNP assignments into a single, unified view. While not required for this script to function, it significantly improves the readability of your report.<br>
 
-$\color{blue}{\Large\text{Signature Verification (Ed25519 + Post-Quantum)}}$<br>
+$\color{blue}{\Large\text{Signature Verification (ECDSA P-521 + ML-DSA-87)}}$<br>
 Releases are dual-signed so the router can verify both authenticity and integrity before trusting a file:
 
-  * Ed25519: Checked directly against the file bytes using OpenSSL pkeyutl -verify with a pinned public key and a 64-byte signature (SIG1).
+  * ECDSA P-521: Verified directly against the file bytes using OpenSSL with a pinned public key and DER-encoded signature.
 
-  * Post-Quantum / SLH-DSA (base64 digest signature): Checked against the file's 64-character hex digest (with a trailing newline matching the signer) using a pinned public key and a single-line base64 signature (SIG2).
+  * ML-DSA-87: Verified against the file's SHA-256 hex digest (64 hex characters) using a pinned public key and a single-line base64 signature.
 
-Pinned public keys and fingerprints are listed at the bottom of this README.
+Pinned fingerprints are listed at the bottom of this README.
 \
 \
 $\color{blue}{\Large\text{Install}}$<br>
@@ -195,15 +195,15 @@ sh /jffs/addons/wireless_report/wirelessreport.sh install
    * Once the cleanup is complete, press (e) to exit the terminal.<br><br>
 
 
-$\color{blue}{\Large\text{Ed25519 / SHA-256 Fingerprint:}}$<br>
+$\color{blue}{\Large\text{ECDSA P-521 / SHA-256 Fingerprint:}}$<br>
 ```
-f5037924f528322bdce9cd02c9cc190089741839633fff04418259497726e5a3
+684b7b8e1c0b01784cc323603e4ee0e7422b83d77f8ba48d0333723a2eaea4ab
 ```
 \
 \
-$\color{blue}{\Large\text{Post-Quantum / SHA-256 Fingerprint:}}$<br>
+$\color{blue}{\Large\text{ML-DSA-87 / SHA-256 Fingerprint:}}$<br>
 ```
-594c4792ca80f6e5e322483bc382b7f2f11d085f49f5b9137dc5ccf4b41abb5f
+cd19d37c928f379c31423555b3c9796c69bc952e6841a720f4467515381fa8a4
 ```
 \
 \
