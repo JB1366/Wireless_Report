@@ -203,7 +203,7 @@ f5037924f528322bdce9cd02c9cc190089741839633fff04418259497726e5a3
 \
 $\color{blue}{\Large\text{Post-Quantum / SHA-256 Fingerprint:}}$<br>
 ```
-06fa46aff2daa2e6c977572d36d58346223abdf4d2e1fd6e89205f8ac6532fbf
+594c4792ca80f6e5e322483bc382b7f2f11d085f49f5b9137dc5ccf4b41abb5f
 ```
 \
 \
