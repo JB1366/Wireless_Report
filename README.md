@@ -1,4 +1,4 @@
-$\color{blue}{\Large\text{Wireless Report - available on AMTM!}}$<br>
+$\color{blue}{\Large\text{Wireless Report}}$<br>
 **Developer:** JB_1366<br>
 
 [![GitHub release](https://img.shields.io/github/v/release/JB1366/Wireless_Report)](https://github.com/JB1366/Wireless_Report/releases)
