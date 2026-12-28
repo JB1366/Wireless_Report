@@ -227,42 +227,27 @@ menu_vars() {
     CURRENT="$NC CURRENT:$GR v$SCRIPT_VERSION$DEV$NC"
 
     SELECTION="\n$NC Selection [${B_COLOR}E=Exit$NC]: "
-    INSERT_BEFORE="${INSERT_BEFORE:-<#AiProtection_title#>}"
-
-    THEME=${THEME:-ORIGINAL}
     TM_STAT="$BL$THEME$NC"
 
-    RTIME=${RTIME:-1}
-    case "$RTIME" in 0) RT_STAT="$OFF" ;; *) RT_STAT="$ON" ;; esac
-
-    RTIME_LOG=${RTIME_LOG:-0}
-    case "$RTIME_LOG" in 0) WS_STAT="$OFF" ;; *) WS_STAT="$ON" ;; esac
-
-    BACKHAUL=${BACKHAUL:-0}
-    case "$BACKHAUL" in 0) WB_STAT="$OFF" ;; *) WB_STAT="$ON" ;; esac
-
-    PULSE_MINS=${PULSE_MINS:-15}
-    case "$PULSE_MINS" in 0) UP_STAT="$OFF" ;; *) UP_STAT="$GR${PULSE_MINS} Mins$NC" ;; esac
-
-    IPPAD=${IPPAD:-1}; PD1="${GR}Last 2 Octets$NC"
-    PD2="${BL}Last Octet$NC"; PD3="${RD}Disabled$NC"
+    PD1="${GR}Last 2 Octets$NC"
+    PD2="${BL}Last Octet$NC"
+    PD3="${RD}Disabled$NC"
     case "$IPPAD" in
         2) PD_STAT="$PD1" ;;
         1) PD_STAT="$PD2" ;;
         *) PD_STAT="$PD3" ;;
     esac
 
-    HOST_COLOR=${HOST_COLOR:-0}
+    case "$BACKHAUL" in 0) WB_STAT="$OFF" ;; *) WB_STAT="$ON" ;; esac
     case "$HOST_COLOR" in 1) HN_STAT="${BL}Colored$NC" ;; *) HN_STAT="${GR}Numbered$NC" ;; esac
-
-    RS_HIST=${RS_HIST:-0}
+    case "$PULSE_MINS" in 0) UP_STAT="$OFF" ;; *) UP_STAT="$GR${PULSE_MINS} Mins$NC" ;; esac
     case "$RS_HIST" in 0|1) ;; *) RS_HIST=0 ;; esac
+    case "$RTIME" in 0) RT_STAT="$OFF" ;; *) RT_STAT="$ON" ;; esac
+    case "$RTIME_LOG" in 0) WS_STAT="$OFF" ;; *) WS_STAT="$ON" ;; esac
 
-    RS_HIST_ENTRIES=${RS_HIST_ENTRIES:-5}
     case "$RS_HIST_ENTRIES" in ""|*[!0-9]*) RS_HIST_ENTRIES=5 ;; esac
     if [ "$RS_HIST_ENTRIES" -lt 5 ] || [ "$RS_HIST_ENTRIES" -gt 20 ]; then RS_HIST_ENTRIES=5; fi
 
-    RS_HIST_DATE=${RS_HIST_DATE:-0}
     case "$RS_HIST_DATE" in 0|1) ;; *) RS_HIST_DATE=0 ;; esac
 
     CUR_RS_HIST=${CUR_RS_HIST:-$RS_HIST}
@@ -273,9 +258,6 @@ menu_vars() {
 
     CUR_DATE=${CUR_DATE:-$RS_HIST_DATE}
     case "$CUR_DATE" in 1) TS="$ON" ;; *) TS="$OFF" ;; esac
-
-    case "$BRANCH" in 2) BRANCH_NAME="EFT-Development" ;; esac
-    BN="$GR$BRANCH_NAME$NC"
 }
 
 printm() {
@@ -2319,7 +2301,6 @@ do_button_labels() {
     case "$RS_HIST" in 1) RS_LABEL="RSSI Tooltips $ON" ;; *) RS_LABEL="RSSI Tooltips $OFF" ;; esac
     case "$THEME" in ORIGINAL) TH_STATUS="Original" ;; DARKMODE) TH_STATUS="Darkmode" ;; ASUS_WEBUI) TH_STATUS="AsusUI" ;; esac
     UT_LABEL="Uptime Pulse ${GRE}${PULSE_MINS:-15}m$SP"
-    LAST_CHECK="${LAST_CHECK:-INITIALIZING}"; LAST_UPDATE="${LAST_UPDATE:-INITIALIZING}"
 }
 
 get_theme() {
@@ -2393,6 +2374,14 @@ echo -e "                                                                       
 echo -e "$NC\n\n\n" #════════════════════════════════════════════════════════════════════════════════════════════════════════════#
 }
 
+main_init() {
+    get_modelid_fw
+    menu_time_color
+    do_sig_verify_header
+    check_github force
+    install_menu
+}
+
 freeze() { printf "\033[%dA\033[J" "${1:-1}"; }
 
 goodbye() { clear; hasta_la_vista; exit 0; }
@@ -2426,13 +2415,19 @@ selection() {
     esac
 }
 
-main_init() {
-    get_modelid_fw
-    menu_time_color
-    do_sig_verify_header
-    check_github force
-    install_menu
-}
+BACKHAUL=${BACKHAUL:-0}
+HOST_COLOR=${HOST_COLOR:-0}
+INSERT_BEFORE="${INSERT_BEFORE:-<#AiProtection_title#>}"
+IPPAD=${IPPAD:-1}
+LAST_CHECK="${LAST_CHECK:-INITIALIZING}"
+LAST_UPDATE="${LAST_UPDATE:-INITIALIZING}"
+PULSE_MINS=${PULSE_MINS:-15}
+RS_HIST=${RS_HIST:-0}
+RS_HIST_ENTRIES=${RS_HIST_ENTRIES:-5}
+RS_HIST_DATE=${RS_HIST_DATE:-0}
+RTIME=${RTIME:-1}
+RTIME_LOG=${RTIME_LOG:-0}
+THEME=${THEME:-ORIGINAL}
 
 get_mesh_nodes
 device_default_colors
@@ -7813,108 +7808,108 @@ case "$1" in
         ;;
 esac
 #Signature: sigmon/1 project=Wireless_Report file=wirelessreport.sh version=3.9.3 sig=ecdsa-p521-sha512 key=sha256:684b7b8e1c0b01784cc323603e4ee0e7422b83d77f8ba48d0333723a2eaea4ab pq=ML-DSA-87 pqkey=sha256:cd19d37c928f379c31423555b3c9796c69bc952e6841a720f4467515381fa8a4
-#Signed: 2026-12-28 13:38:11 UTC (v3.9.3)
+#Signed: 2026-12-28 14:27:01 UTC (v3.9.3)
 #-----BEGIN ML-DSA-87 SIGNATURE-----
-#VEjm92IL09Ahqv/xxHeKIJC//6RSQDXuBbnII5x2MYRW3wub/Sj5s92RRITsLdRr
-#w5UbEriC1xdNn23eTiMpj8Ss2fxv28qLVroULC1ijeU2nXOJAjruPMjZTTaXfWqA
-#hooFq0BQBSUpJuKZvJeMhgdeYzNyBzE438I1W/L6wMLEpZUTpOtzt5xVxbT8nDmp
-#aehHTvxyhJbkJQ7AfZF0l0a8iSNnXMLDUw0/WwwSJHzecmZIw2jgHPZS5MhBCfaL
-#nBIoWiYD5IAt5cjGQx0vGFBCYUP8UPNhDL74b1TrtqlFiiEIQ07tolzCbQ2ASbv4
-#zZ/ydCWLYi09ooE3yiLpev5G7CwUCdFGocKMXBAkWytrv5/Bmc4/BxCqsZ3I4q6z
-#96E47E7jFV88FbdGtmmeVgcUKIaZuyQbom2nMqeX4bNhWyoMYv/lkQKOr2TchM5j
-#sGqLkKWwqONM1WndY1RF1dZ8oes92LJAAex2RKd3tYp5lwkZT2MMUfzIMdTxNaOc
-#Kr7237BQFqrVCCTkqsTOqVACOCZ7Nv81Vh8dKsThXq3RQ0mhd/cJrOUcFjlUSjFu
-#KOmPUSk784VaH/wY/THs3hW+2FNnl5ilx2/ndFGH0+8mSlehOGE/fpA8t3DSV+cq
-#DpZKIML+JJVh883PnPfZdBwkxHuIVF+cBq2hV7R3hARhE/NqJkMGT7fx8ag/NGvu
-#jiljbR707wEu8Qma3OeHOa9NeGk/IS/tB8uj3Qv/jFsLcwzFp0TzjPAfqSf2zd7F
-#qnlf363Py/PHM3rBwdMNi4103ilU0yFkIn8Ky5noIh5N3Ca91U5KTA03M343obew
-#k8vc+X97raoSM1B1wsdL72HbHPKiMobVH3TnNCdzx8vU9PS3A48rmPqi1HFIVMPI
-#yzSfvYJwZN7x0kBKK8WllS5/iebD6MfMUU9VCuHhn9r9tPHV4lkmJ2IyBXsndyRv
-#eXVJOCwzdb02yGK8L15l9xzLitEHiF6bIOMAfjpX2+wUOQ8v6Y6Mr4yLob0bMqUB
-#tbXeaqXOuPhkCb6bx8DlgrxsRY0W8VRyFWIw0dYhLGepmm8mCnuD0C58kQ8L0Kf3
-#db54CGefxTLkDgl7gRnEMP1JFLdI3Rw6tk/aLYSVxpVsM62QLCDtUmWzWBxjHIo7
-#YE0IB1JAxk7FZCSftGmTAurnAcHj/ak9roshbF3ptYPnTAKTPtI1BlsC0L+zhTWB
-#Ln5EUNDJBajx734CuFh1QwSvWmEOp/i0q7rOiHatAoR+Hj3U8CihnRmJVJ5K7yk6
-#EXQlQJDwPdiI4J1LDP5xsIB71QKaZ2MmP2QBw+Rdhq1qPEbqIrLWfeE1FJO9CMeW
-#Ic7VYzCsDYxJUo7IgNkG/oIRkkXubr2dNjGDjHroTce7E/0BJSSLT1TiqNyVqxi+
-#rhkpTTBRN2QbXl48lOZr0rn3oLpnRQYz/5sShy5v2OzJSMHlqNrbVbGniP590Uua
-#bb8kbZ9xNEpD3/sR7KIeEPwdVLO//EuAaUEpoED5GDChLO+VTLP/bZVVgCr1qywf
-#DmP76zD0tFsfDVyA+GmA0/9cpinWhThbyuv3jWXE8eBDMOJkf2rEg7OxZE8OGs5s
-#xdGMCIa+JD+LszQExf5DCVK6pfb2a57kw9tpGoTBdHau3tDfj7l/3o1GQXmANcgc
-#RrZPpau2muQQg5USBblbNGivZFjfPdd01m5s2sgx+FKzavdwvYnRKMhWMvdExxVO
-#yB+h9jqmk2tm3rHAkDdbPTyVwEcjskW4M/LujIpAzUqcTDaCMgrQ+UxQqKpVqTG5
-#4KQ4o/wAfLpXoPZmrh0uPN7cnTIDO5FADy3dZJ5OAah9uD1WTv6G7T9E2cViYeyB
-#ep5k2L2vr9CJ2XtBFm8T2/jYIUkE55yVzt4yPEsem0c7aR+L2hLDwbt1uX1ZxOW9
-#UCUadYFrcg4ldcLgeHpChvVYAsEHDUPa3zbwo8MpEknfKRP3qFkXuemuKdjbCZTO
-#qfAurl7jF6b9DfFmxI9bI+mvhEw7xmVRmlRj9xEQF1s84S6+/hgooyzIxqjtg0aW
-#FS5lfAKXC3z9VCizLUtWaTeERZ07aKaxs+z06QHGeixMp8czGX61a1Yn0s6OcJwU
-#hWAUAMKZ2Rmne9sIAWv9333UtoMByanTnDnfftBw8jIPxbf8UiLPCacDnSHCc7sW
-#mrvILJchSCXeDQK2mVmTYZQyO0ARvaWCnrDKbkC/kzjP969WcuPZaUHen6+RAFmT
-#K00LHdnRMti9LuNqvGRxQWWHfp0W/IfQRppPDtwzrZaTprFbMSqvBhyY65ecvT6w
-#9sB5IRkmF3exd1ydbAoZpb4qepUP++TjbWUVAheqD/FKPi3dg7lV3ebqqpjUtBnq
-#09ARFEogbk8iaJf+/YQi7UviDIM74QTjKBU129brml/qE/hKQcCO8hZk6dg8eBj4
-#sW0JkvdB6VX0HsOfRKB/efJt2CeQ7qIqGnS0Yc/XuKub9XyGDqpuicDd6jooRU1E
-#x/ePsKZWMp5gplx6dwE2dNjZrCp1y+/+F6gAaznWqjM69xajWBnsq4ZLQLDnUqaF
-#DzqTsi4KJL/8Ze8B7ot2Hzs60BDJ67kJNGvYG60x5tarMfrcYL9c78q+4xupcQeE
-#Cvd91ucpr3D4fHYbNCUj+1S1stXdIlJmhFMO3sBAsR+VzH5twHccCNgCwXoOJ8ZS
-#2Y6+vw2VMS5gtWPKSPqoXTjA7/JhurOXkD5jciovodWgut/zsZUTSaQD5K/Knrwd
-#Me3lJLz3qDbpyRum/ymkhRD3ELVs4khpARdQ7pvurSedb4oOkLWoyMB3OPjvxtOK
-#jhsF/AANtKWxsx1UCfnaZpyWDkphITsCgmdm2+e2tBnDvd250zxHtJ7FF+nTfld0
-#5oypUKPJQofmGICtZzqITDCEg1c66S2ZFFq15OwGgFrgsMijTtQUU1i70rODgNXR
-#Qd7aLlbt/rHXCzmuu1KuCWy4HUZBvBg7qdjkraVclOIIbTNTb2j5XM9ci/wbxAdx
-#42K4oa8EZsxr/1DX/PBbVCmT427sqUoRd1nZ2+bWL5gZPce2x8twQl0P0aCy72Gr
-#oI3C7Yb37LsWRhImDBYQM5mR8OBfhxytIp0BqlUEKP1gILVsya6fDLoniDlZYcWX
-#nb0L+NJUcpsJ2E02i9kRFSRt+DhCoaknkblD3hpOZmrdeHjDHOAsmlQZhMpwxbwk
-#6Vz+oYYjisTAKyIzc0iaxDygoV7tS34JqF1yrI+9bWyJNTRE2yvbug0xxLuYilU0
-#gG6qQvPyozAtqz7Rw5jKu0c7VTnhxO4wHfguN7257KruxDL/DyTWR7ADV8RGYlLP
-#gBCWCpuX5a7RgL/8yUIT4L3j0emuD+FTyjH37ofdey6Oyanylf8v8knE+MCqr+QL
-#SGaPDahRxGkEhJRUPXmQ0zb4qxOb2sWDEcGTzPQx2e2OkNQiFW1hhNRnwB/gYrMv
-#9McydW6yBUviOxym3WNPBxb6PdF/ZAHHaV6ef3WvKGp7zLEeB6N50onLFAtK+/6D
-#V/A4IjseQ901OaM3MsMiSkJg6IN8NPPzv7GQn+/h/OE8kFAdPgWvzPxZ2qgfS/MS
-#XEFmpP2OlnDdx5m1ggHy2jR8xNgyfDXPoRd4YahS8J+HTOZGhVQiuFb7MG2/J+SJ
-#cA0Jgbe9nf7BGrFj4zOGkUlvxsPrD2FK/VuIovsP7aJK1B7tRMSSFrZVrdoLZ5X1
-#2LvpfSolimcg7qjSDDPWRZiHFGFwNTycjIG0XZeIjq9RmSESala6FSHSXns1rJRi
-#ehFY0jmdBso7Cyn7Xls7CRjuk2NbKaTGzSMorsU+W5REKdDkp9z1BoyUDS3orMRf
-#2Yq+/pgZrq714gt5n6aPJ8CduyOq7V1oUrV+XDVjooOairicjebr11zjg3KDi23Q
-#dKY4uekF5GO7R9CQjyeOfbOtyFJQS2KFSl7jhO0tIy4pc13C15KkUgI3hPKqpK1z
-#v07oJU7GHN2q3vnME/t4Oxwhi1KyAFTU9mh9TPCrboCXDwhK7WM/uaStLXxkLPXP
-#YalmXG62JdJ0bepDgOc1zKE9YT9PqEdYLtQiTXhLAsd+DfTFAK0nWvWr0IM6qhBL
-#nTOUz8NUWKawWv6hlJTsIbOVukFDeHsoNeA/Xj6s0+GTpRoeoAP6aVlIZgyUGyJh
-#3ZyYJW9znQkdmERIErn5TNzLu5EnKnMZBu+4OjPuL0hpeiqRjSXI3Wdf0ZTUdVlj
-#WHHIIyaBzeFHZcFNh/ZonnCPBvSyTl7cGTue/CnJEONdJSsZh4C3vgYhmETwWy5/
-#xRzmFFMQRdcw8evR0xqQ777e+bmdtjOXmt07n5Qbq91rkKRz0108I1MsFt+5qE0r
-#zpHwYuqwnI46ysXyULEUDOpwTL1vSgrJ4apUYxWoMRVslPgzu/bsQlr2mmnj6K81
-#OcnY3T4zHFB0klt6jSpB6PtboHjx6a0U3V4gNdfziqIPbejluadEgAhyZHt3Uslj
-#R8/Az5LAqqAq45V30BcmrLQ7qz2+0sSLs7dc+IIb1pjxiye1aI630+6RdRRmjGSM
-#Ej3HXH03wfToKwiC5ExAkunPnEHIf3ASYDWbSf3KFHJ7cZsFIlA+sWcWkz1pcXUt
-#lZnd+bsQdgDSneTGuhWP6pHQePhCaU9vdH8ixNldkK77vIOlEnC+JM3lt+DVc9Xy
-#HRbkqyM0/FEUT9dzxbNglWnQhN4me8oYrlmGVlW4U2R5NvSXSBXhr3ZfHRglf/pr
-#ietWy615X7ZZJE19kyecpRD1ZN8cJXm4lfvJBgGVwTV/cK4B88zUZwX6dG2JMwmh
-#eoV6IXBHBh0jWA1gy9+pvYcKYvEGNXxFit32iyWCLA+isFpb3Ha+3PWV/St4AL2U
-#wVanrmJotbYjjD4L/VWw2jry0jcrhaI+WICwKzPumfAW0TecT6CSbR9xvARhd/uX
-#sM7P2+NZeuAnGSFCNaraZvlbRbRl5vVn2vO2noYJjpgprdUeNAORBw0eu687cYgm
-#E73YuiIqvx9gWYAfbnlOHnypMHPvvZxapbln41y9+ZNOsjrAKaUaMHKs0nS+AH4E
-#v8JuJl3kzeAVYaPy81dBFd/q9fCuAMd0Xq6k4YLCHQNIfmCypMGbbmYt/itz6QYZ
-#V2o565oZobklFxsZwbXt/pWgkSsUFXBNEYvEmgv5UXyexO3WYQnRTFfThZ/wHTo5
-#XM+Bo+7zYbUdwv72x5IriadixnyEJOkCTIEXypREdbzjh34BzIHETLnn+5kNaIDq
-#rHNc+ut+f0Kdoy9dTO4P/HmjvzDJjUNNlW2zWF5D0/EVPA9oNaG396ZXY3/xU1Mr
-#jZWh1r5LVNSYZKI74meBp6YEewpfz9HIPKx1fLDlPYKy76VMc3OY0i5RL72WfAiw
-#DqJWIDUQNkcQ3Ng2Vuv67H7H/PP+3pF9YdwbexcNrD/HWk1PIZs2wYKo9QPMq/Ik
-#y1Gx1d4UMl4H485d28ByvkLJ+AU3pvXd9SNUhViicaiUdlTroG97s6QHnc+AcqhN
-#I7CTfR8F+pYqDZQ7TCBJISo2Bf6Zr8Z03zScbx8YATYGjXkrSQ9s/6yhijp5mqAW
-#poxXl7P9w7zJ1c0LI1+3L3DB73BPlRHRq4AA0/2U/iM6AsYdUIftRwAfbVSAAZOA
-#22Wv5sbN4D1ubtGbQ8+oLWuprB/dirl57EZ2+7XOtx0QJ4MrAHEpYPYT0ix7TDTp
-#DT7jt6D+k6+qKP/m8t6kN81ROYSC574kyUdHhqD3hkc8JDt7+h6ZPRgLcMDzUiHI
-#0syUzDlLaSsCgoUfG+VTqSB60MN3b1AK0NQPXBWO89/INCqSMNJT+JCVrbuue3JW
-#pE5UEMtNE6gJvitAaL9gS5TX0SkfVGqkVzXSRc/dq+ldbvley3fZCTzWWiHVMK43
-#gyOEmmoPfz2YGZRaiiZ4nVTEmEX7FT9rKMu8NA/e3LWB1H7LKoQCuYiuNE3wkWcU
-#3Lmqso37+lBpMW5aRxaC3Nn6DKLbXJdUgXq6+1s3YPWoh/FFWKXbSwKlU1OBeMZd
-#IVX5nLx9BvMxGIrhsvrqri/cWRoU29dcNSRDfHw9cXQUJk/xAxEWPUGi09sMFH2B
-#jI+VoTlWXHJ3jaP+RlJ1nKfB0NwnKVhyh4+RlKzO0AoPNDl6e9nbAAAAAAAAAAAA
-#AAAAAAAAAAAAAAAEDBMUHCQvNw==
+#+fPHGlx+FHGRhWwfDWWw6MM6Hy6kWbjg5rmhewjh7x40oGvieJp79vIMiV1BB0A3
+#ge339wRjy4u3mJL5j/d07xQ1efiUKAcckdN06KbAOokwi7VmoFKP+0X/pDv7lKa3
+#upgbHML3DW+JigZ6Kb8BZAzimgntMnI6Sqtdn8zOpaZ2i4tK498Z8BHPjIKciRaH
+#PEr+WTyvgsox4ZU8RvjTHLVi3gfHra57vI0GGP3dh1DgJV1nFa3vs0NBx/q6qfvB
+#/kM3ge2ZSbHJwVCO7qcI4CtjRcLZ7dNraaSmkdQNYvh8gzN1AJMgXSn9RWPmy3Td
+#D0pAOLermwMcs2CIHLXHOoBbUdE059+XIaSSEyL3zySqOA6n7oMmW0EV9CZS1Z0/
+#ufRYgj3AOm/1dTXyo82QsuZeOYPX+AvbhskYILDixTsQvp/7d7IC9Hz/UyQEQYUa
+#yGndpm6oXipZlbcPP318SgQl1juzLNTN6XaeDkjKStM26C1w5YsHIO+2G1gH99Lz
+#UhNZEgVPEGRcanEVLnYlvV/LjVShaS7w3+2iq6PguHoN4G/QS6YuzEOea5QyMChe
+#8vOtT3yQsZgtSJn/3OqiyW/97fdqyMOvqMDdWAJ/C1EFPGG2SecTfzFSARwyMzNQ
+#AfsUGhATXxs7rJCLkHoaTJf44NrLQPxF6zA6XpBRlRBmQ00dB7ZB7ULD2sk2j8n6
+#0NJ9ox+JMn0jRJkjiR2bAP0WPLRH0zr/QmneUi2XGBVPx5xb92KcZRS/ScoB6uyt
+#DMm0p0Uho+swxUaLWcPxckVwLdUEzTykwYau7oTJucvO9/6Ct3TPvqI8L2Av2qMj
+#ZJGC/7CRkyjPrjp5rY6zrgEyPSVQA2xTIY4tcyNwmLGQQbax/qTGxKqH4pYILMgZ
+#WdFbl330TVk3/VvCSbzyYURceJn0aVANL0uopXsFv3Rg3ZlQXciaap+lktW3huDs
+#inymK9hXNbiPVg42qKGLRrVVGcpB74feGRclbldR6jrkpvI0cVDqric/pQn6Y9zH
+#/A2ohSAE1jTyLrtQMyBJm+B1CcMWPEH114y52QvGgwzaDV0lMhu2iz6uEhWnKnaw
+#9r0E2xsMMOMJMfrlW27ociXXI/sgRkxhUGjUq+u1BPGGF5lkZKmUla/9N6on51FC
+#3yZBLmHCnpk8qqMfACHCE2RLdrwXsnIgK6Wu1PaDtaMEHZpdFpsXCRz4sAjXCxmM
+#wK61VmMEujpRc2AEOdJGzqtPjVtNZSkdc+3uk3TQSu4iRJAmi3YlVwutjiYGX/yW
+#TVZkKSfJs4an71eC4tonjTRhgDCQlDKzZpEgicnE1Fn2141EAst1FmmShdSDaZX9
+#GjUYUY4KAn7rWtHC7H5XB97a78RcJZWblQ69yzJgKpyUBXNfpj2GadS7z1aDnfkD
+#wQ7xBQ0cmAqfMKswsHnlfrKSrMQ96izQevE+Wrq6gAJn16LdmhczCiw/ZTp4s0he
+#uvKKIi5hI3oeIE1fx2t+OZ09zD4i2dxMYtyayJKLty7N4tVhzCtQC5qF/Yo3NhW3
+#ZxvHLe5hgWa5ZOfJXY8fCd3frPHzmctm7o9rEaN2/IPvajGSbEgpFOs/Q8YhxhvB
+#ss75DqDuok18BSEHWYNkLwpXGstvAf292V6/AnmIt0LzrMI8pqkx0FuQcwz3wvDY
+#A+WME/bGBuEvTvcCT7DCgUIxg/Jevkc0c/ytDG3i/CgeyYNRWhe84wRgH4Cdd/98
+#fQk7ddLGW5O0BovaD0PSnjOLUnGUlhHPQzDoV22am2lBZakSD609TjmlvywKb54V
+#VSvn70MUvzAnIrAVeC2QUS3XVVfVn/dvSrGltpbrS/09IpfqfAGSA/0RflID34ih
+#aQfz65jczJqxWjeNcL+uwBkrfmARuKnBBVFjw/+3e1VSmL7M1MCtbLlbIWQYBo58
+#G92oJoiSqYSVx8ygWZa04466HnA5yXOkJhOTB5D6wz9TeYKywvhpMmwVm+8/yj8+
+#62JnPvxN/EqYIa2HJ3anmeYnVTwI5rORXF3XfDVIWOKmZIGivfUTcBTlk0lUVEvT
+#dRb3AdGZAK/oEr7QRClaiBaFz6eBmYYHqtdn4Xz208qzXGzSVsh07Y6QzB27vfLx
+#CysHPN9k6oMND937t2pjIWUZWw+kQDLhN2guJpqlm/D8MmlFuYKW/N25u61Rewu3
+#2eZhnMYh7akZrlE1vqzkc2ASezqXjG+ncmwJuMNfHBmGldJtTq985jYf5FKQA49U
+#y/uvdgBP3sKb9r6cDnHxj5GQqvnUg84dCCo2AyBjeQp7mWfTk0v+ibPMQt4P/gfi
+#zHQUZ6306sxYfJNYBW9y1Ao5qbQV63vUtr6g5tz1YMYgy/qWxD4GXBKzfj9Ie1eg
+#drWvmyRfMfKqDRzfwOtWWUtMcVBkWjANVwI2UteFoIoTh3CWqf9La52CJU2Vo6/x
+#4pgFssf+eg4rp5jn1QYJsMgaXB0OMS5Dh8MXGVBFTHnWfqT00/VKbct9hQZqbnhi
+#SxsV1dXDCswmV+aXQTANnpv5SjkphB2swa4d78eIO8x+QV/vWnbNk/2DuDIlFJaM
+#Ywl1Ge9INDm2b3SSS9ypZdWN4YMnNqrBgWiA8piOXCXF1U9mJVP5t8Zb8XWsns9K
+#h/68aHNvXMMDCONJU1aMR0B4rDe8TJ95aEuRsfBwWDnFo/gzyiL3E0/hPY0/gEPs
+#xUtWZQx3SB1A2/OCqyEdWEzdSuXxrxCZRChYnHj/jeLSTMNBAVVz8N0+Wr3bQD56
+#Ms4sWwY74Ml1MoOeGIIfrLAZ7frUK8zHRIXXzsmN8K1oyimnm1pek22468SlDqXO
+#bfbEsBSWf4ZKMkCWNrV63tRUjzk/zOClo7mv+nh6QZAxYCpsrQfl/qiQPMJ6X2BD
+#cPI6O6+Bonzsy5QHTQXsdMZE6btHsH77FXKvhWws8VNSJGFNfgBAWgdrq49UubB9
+#EsDl7gkJtcE7YSl4+mHT5D39vRX3vFcQ+t6yJTsWXmBcZPAMTfD4F0HE2JdyPIjd
+#Na1wgL+wyo9kTsukA9yWedhyTTBcY/KsvsYgBOOhjgis3nlbmFtQb93OipUdlrf5
+#44cTSDiWWNeER2hvO7UrMyLcJ3XuHyOlDIK6Ht1mjUU8aumQkp0pkLENYepnCUJm
+#HBFEHsD33SNBapFvud1CcxM/G48MyEA+u5AfkU7HHPz7MmUTjAqhKcPBxbUv/0U/
+#SPvLnChHxEynsFA2wzZw181UgqsWEKvpKIUEX4ikA15+MtL0FriPrhappLEn6qJ+
+#5qp2t3lcrj8pm8tW9ORFrfYhwcckQeDayBMpngUmH+BiOMHlyGRo+h0r3pV1ijH8
+#RRapoAxcgGSGnuawsLSNKbRIfmiv9bXxhq7ehOSt1Juf8CpIzIi+CsFJmmruBVcV
+#Epn2cMabRU69Q+fSwhsioSsmBG4HQr5e5/8+S0RXv0Gd2uqm9KptaPsjjspe+azh
+#WY+/Ydx0s4Oz4Lht8kANbu1k3jjLFXbFCTDc+OhRmeIR+VyEChQ/4HEx6g483Aq1
+#U/nsakAbVPPFJnF2H85qQhJ5vXy/cnBFPOsfKFi8pMqVgGfCfmak/mFCowrlNZl5
+#A00/FSwXc4aWI8RJpMdW+vHwHhlPJvnt1qERLHrET+DDNOy8Aj6S/z4hSq+xLp48
+#NlYK6NB+YK/vwWfVN0AYnWFYgquZ9Q6uP0LotdlYyz2vjJ+h9ro23RolbKGXasp+
+#JM+CmVDw/HDW1mtgfc2tx+TgdH07v6jhKb/2OLvbxMyWIHCpYdW7YLqdPNC998jX
+#IyGXDmhUtiqA0tDAjBjakfUcJvB0uvvIAF8D0cEQyso88NTygt6HsTTfCrVLz5LW
+#neQk5yg6kiZdGXDTW/ORhRDz07Re2EC8wPpgz9y7EVq4IAko9PVMBs6VTojq/Wnw
+#/qRdklPOFuotPYa4IZMe8645yIQF1ccI2Terg2TD668u7SrORKoJEEH/6d3C6C87
+#aoLKEXBxekoss2AEUE7ogBCCBO8L8SG2ycKpHLmlCLoJw1lcG7VPC3U30+d1EBIj
+#+mTlogGQsi58uOxBuuz/tfBD2vmjmUf6RpfzCVf+y2f+XczpD0fY7+e3S/J8ZYvX
+#gJvI2sjyQ8aR+0+V+eavxuA18q9H1LV4bVqbV6gJYDXstp6nZAUgE0xPLpuViNZN
+#pht3JfeoLBgY0bGNknl0V5By2shxgQXY0vjxnWGEe4QVs8/nzMUBtk1XL/O8aEed
+#Kq9frHuvbvq7j392pB7Lk1zC/LBw0wy2s3662OXXndGgsvD9F6PMwpu6xV6qKFlo
+#pi2EdTu32oj/x1Zmx1Z0uTxVCC9dFn/C7vMo6CNEMcTLOScVn2NPdxm8RgbOLJAO
+#xuUJlE97DubFz1GEhPkOwE/9ychBOr6A/iFUVFrz9QeuliR9XLMkk8IFR2aJT60U
+#XPUERr7LlKYdgnRz2a6yMrG8Y1aNCO79u2zuucXghtyC4PSGZMHtVy7j2tHfdcC0
+#drsinWGYl82wHnIJ1grsx2w2KUEngc3iiDC0a7gO1MKhX7C3HKkZ1Fwg0kaa05pU
+#jJ8JP6yIisupL6QkuzKkDJIn67u2D7W70c953CMPBA1XfBKvHLPDfidG/N5ONVOK
+#fvLM/fI8xRVa6d/CuVGadyx9OzxIZdtYgERjqhs1C2T/oAVkaU/PEu+2TCN3WIPT
+#HO8UvUOxL2wMQ5P0Uy+4jOVw1TjSnNRtXB3s1e1tCmqs9lFOR4CSuXfn7bxbXolI
+#Uhm04UGSAnqP2mKOCYvd+PbgAquDnujeX2BBF+PZ9/1Lx02Wp6PFQECH5v+Ks7U6
+#FDx4I0Kkvo5zP+q0cHm4CnT6eipVCjG4rVPDNTTzTn/CqsEyNzQabOSNxqpVzgV6
+#JH1dRvEPDM8sOkGq1EiVxOTLnsM0YagQ/3LdTutR7x5G/jVNv0cFN+yAB0pY76ow
+#UO85KYhq3lm4VwRX/ESkf/k3yNEPIfli1pfqJdwzt0qsTpHoycqTMivVk5h3BLlN
+#qZQBdt3JHD0CVPPBcNsv44sTTfGcM2+HaohyWckk4KMkx6lJo6ePrukccaJ/7k5u
+#3hnApztSNlnUtq7FhsBvoh/RSq27lefWJZWkceUcu35B6AifTEEmHrizj+bZV786
+#BuSiWNrpLLV6C/Atk2yjvohRd5uBzG1a/WSz7q/Lm4AsOFCvocsolCfXvma3bshN
+#FaD1bHaVJ2Wb/ucjrGt9g9fizy0OjpdwBHdHnogzTo63JNnXmYeWV1w5j4s7eb9j
+#9jaMdIEFP/v99/4gYXK69K7I7R7S/nhsYz0EGhaWNNGDp62G7oGh8/qQ15/Y2I8q
+#6+5wtLPE1yLabaqyzQt8MNNYbt/hAOyW51rAp5LOUPHLf/c0n2AT91gDezCc2etr
+#JStYMMPG9QjxCAcJUpEiwVDd8aoDLNakpYyrxKqO59DDla+5WiS+C0Zd3zAIJ0bJ
+#i+BB37oZInN+3DyYl9z0gU1HxkaZZqxAtXyYERowYOle88otRw7ojmyfVdvgqQ0K
+#nZgjRZ/Z5pJ4Wc4vTlZRrs23cKveucYh3EOA2RnIjwWhFLtnwz28b2vpkT5UxY5P
+#+12wUB4Br3L0DdrJzO8Jq8WoMilQDrLdL3xW/eq8q8gmAOWBSmZZ5+S+VFuT8dNH
+#rpxAZtC9XXZB5dVkG+EdXhvkr29e6xTxe6RpCFG8kw6TpF+wF9gka6T6MGDJnV38
+#2HMpAy64tdC1CWyiJUAbDbW+SIq5Xhu1/MorHm77tdFVTM1n9JjkxaBNVejn55Al
+#+lMJvg91en7bnWncUv90Nj9CfH6dmzRfdi04vaoAzsKl7I37QiI3zsQ555ot6RmP
+#UF52rjxHDDpuFlJP19IyZLWcJeroG/jkjysm6/RVJ5siMharFWjVo6rHGPFmj/r4
+#QPbFUL4sZhrZ9fSRARotHRnLLQ9b+EPvmtxg5MAHbFWUpImrFtnW19Q40OpparVI
+#PxXcNNWvJnnHZaFHiakD4ni5qNeUUtNo71ORG2fkRFBKpiPUJW7GHM5sgybPTMXm
+#T2SgsFGFf2WcyEnErhyFi3RdqWd3Tt+8InjkgmBDapQHFy1qx8zN0wsnZGZqa2/K
+#5/orOT2I6ix+oa3Gyww3TU5blpnxOF56l9gnKztkh5yu4yaVp7S52QAAAAAAAAAA
+#AAAAAAAAAAAAAAAIEhcdJSoyOA==
 #-----END ML-DSA-87 SIGNATURE-----
 #-----BEGIN SIGNATURE-----
-#MIGHAkEJBAlhUUpmfzf+aXEuNn1lu0qLIiEAySOsvmSM3LDIrUxIzHfczxHQAoPa
-#PQQSvSRddVL5MA/rOhH1m3tAX7Zu0wJCAV/6NhHOoB0AKxQqwHHOjyPq7YH6lzYv
-#AGNwdHCR82oOW2mlIvIz5qxHTpLsnP+gGcy2PZOY2uKBvajtebrYbY3h
+#MIGIAkIBA1ZeHSfjSl/d+XXcW91euP3qcc2E4NqUfq8u2QCJzQjVs0/K4mjarerm
+#wHziYHa2+p3JjV6sqHH316R7vieGBp0CQgEpWjKGm4wHy4pIt1tfFrXJPmxvsKWW
+#GcMGvnfpphqm2r/nfwTOt+cvp/g0kdzRUPtdDC7upFV/9RnsxbslxQJ2Fg==
 #-----END SIGNATURE-----
