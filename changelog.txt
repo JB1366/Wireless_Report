@@ -2,6 +2,7 @@
 # Wireless Report - Changelog #
 #=============================#
 
+v3.9.3-final transition to ECDSA P-521 + ML-DSA-87 signing.
 v3.9.2-transition to SIGMON signing.
 v3.9.1-minor updates.
 v3.9.0-minor updates.
